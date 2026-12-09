@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Books DRF CRUD</title>
+</head>
+<body>
+    <h2 id="form-title">Add a Book</h2>
+    <form id="book-form">
+        <input type="hidden" id="book-id">
+        <input type="text" id="title" placeholder="Title" required>
+        <input type="text" id="author" placeholder="Author" required>
+        <input type="number" id="price" placeholder="Price" required>
+        <button type="submit" id="submit-btn">Add Book</button>
+    </form>
+
+    <h2>Book List</h2>
+    <ul id="book-list"></ul>
+
+    <script>
+        const csrfToken = "{{ csrf_token }}";
+
+        async function loadBooks() {
+            const res = await fetch('/books/');
+            const books = await res.json();
+            const list = document.getElementById('book-list');
+            list.innerHTML = books.map(b => `
+                <li>
+                    ${b.title} by ${b.author} - Rs. ${b.price}
+                    <button onclick="editBook(${b.id})">Edit</button>
+                    <button onclick="deleteBook(${b.id})">Delete</button>
+                </li>
+            `).join('');
+        }
+
+        async function editBook(id) {
+            const res = await fetch(`/books/${id}/`);
+            const book = await res.json();
+            document.getElementById('book-id').value = book.id;
+            document.getElementById('title').value = book.title;
+            document.getElementById('author').value = book.author;
+            document.getElementById('price').value = book.price;
+            document.getElementById('form-title').innerText = 'Update Book';
+            document.getElementById('submit-btn').innerText = 'Update Book';
+        }
+
+        async function deleteBook(id) {
+            await fetch(`/books/${id}/`, {
+                method: 'DELETE',
+                headers: { 'X-CSRFToken': csrfToken }
+            });
+            loadBooks();
+        }
+
+        document.getElementById('book-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('book-id').value;
+            const payload = {
+                title: document.getElementById('title').value,
+                author: document.getElementById('author').value,
+                price: Number(document.getElementById('price').value)
+            };
+
+            const url = id ? `/books/${id}/` : '/books/';
+            const method = id ? 'PUT' : 'POST';
+
+            await fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify(payload)
+            });
+
+            e.target.reset();
+            document.getElementById('book-id').value = '';
+            document.getElementById('form-title').innerText = 'Add a Book';
+            document.getElementById('submit-btn').innerText = 'Add Book';
+            loadBooks();
+        });
+
+        loadBooks();
+    </script>
+</body>
+</html>

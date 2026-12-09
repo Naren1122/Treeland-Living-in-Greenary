@@ -1,0 +1,18 @@
+{% for book in books %}
+<li>
+    {{ book.title }} by {{ book.author }} - Rs. {{ book.price }}
+    <button hx-get="/books/{{ book.id }}/edit/"
+            hx-target="closest li"
+            hx-swap="outerHTML">
+        Edit
+    </button>
+    <button hx-delete="/books/{{ book.id }}/"
+            hx-target="#book-list"
+            hx-swap="innerHTML"
+            hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+        Delete
+    </button>
+</li>
+{% empty %}
+<li>No books yet.</li>
+{% endfor %}
