@@ -1,0 +1,96 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { apiFetch } from "@/lib/api-client";
+import { useAppStore } from "@/lib/store";
+
+import type { Address, AddressInput, User } from "./types";
+
+export type { Address, AddressInput, User };
+
+export function useMe() {
+  const accessToken = useAppStore((s) => s.accessToken);
+  return useQuery({
+    queryKey: ["auth", "me"],
+    queryFn: () => apiFetch<User>("/auth/me/"),
+    enabled: Boolean(accessToken),
+  });
+}
+
+export function useLogin() {
+  const setTokens = useAppStore((s) => s.setTokens);
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: { email: string; password: string }) =>
+      apiFetch<{ access: string; refresh: string }>("/auth/login/", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: (data) => {
+      setTokens(data.access, data.refresh);
+      queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+    },
+  });
+}
+
+export function useRegister() {
+  return useMutation({
+    mutationFn: (payload: {
+      email: string;
+      password: string;
+      first_name?: string;
+      last_name?: string;
+    }) =>
+      apiFetch<User>("/auth/register/", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+  });
+}
+
+export function useLogout() {
+  const logout = useAppStore((s) => s.logout);
+  const queryClient = useQueryClient();
+
+  return () => {
+    logout();
+    queryClient.clear();
+  };
+}
+
+export function useAddresses() {
+  const accessToken = useAppStore((s) => s.accessToken);
+  return useQuery({
+    queryKey: ["accounts", "addresses"],
+    queryFn: () =>
+      apiFetch<{ count: number; results: Address[] }>("/accounts/addresses/"),
+    enabled: Boolean(accessToken),
+  });
+}
+
+export function useCreateAddress() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: AddressInput) =>
+      apiFetch<Address>("/accounts/addresses/", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["accounts", "addresses"] });
+    },
+  });
+}
+
+export function useDeleteAddress() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch<void>(`/accounts/addresses/${id}/`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["accounts", "addresses"] });
+    },
+  });
+}

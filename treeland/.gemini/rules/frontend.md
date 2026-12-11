@@ -8,6 +8,7 @@ Follow these rules strictly whenever writing or reviewing frontend code in `tree
 - **Feature Isolation (`src/features/`):** Group components, hooks, and API functions by feature (`auth`, `catalog`, `cart`, `checkout`, `orders`, `storefront`, `notifications`). Keep `app/` routes thin—compose feature components rather than putting heavy logic in `page.tsx`.
 - **Single API Client (`src/lib/api-client.ts`):** Never scatter raw `fetch()` calls with hardcoded URLs or headers across components. Route all requests through one typed `apiClient` that attaches JWT and `X-Cart-Token` headers and normalizes errors.
 - **Reusable Components:** Keep `shadcn/ui` primitives in `src/components/ui/`, shared layout shells in `src/components/layout/`, and extract repeated domain UI (e.g., `PriceDisplay`, `StockBadge`, `ProductCard`) instead of duplicating JSX.
+- **Component Library First (`shadcn/ui`):** Always prefer `shadcn/ui` components (e.g., `Button`, `Input`, `Label`, `Checkbox`, `Select`, `Card`, `Dialog`, `Sheet`, `Tabs`, `Accordion`) over raw HTML elements (`<button>`, `<input>`, `<select>`) or hand-rolled modals/drawers/layouts whenever a `shadcn/ui` primitive exists—install missing primitives via `npx shadcn@latest add <component>`.
 
 ---
 
