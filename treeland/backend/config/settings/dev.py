@@ -2,7 +2,10 @@
 
 import os
 
+from django.conf import settings as django_settings
+
 from .base import *  # noqa: F403
+from .base import INSTALLED_APPS, MIDDLEWARE
 
 DEBUG = True
 
@@ -31,3 +34,18 @@ CACHES = {
         "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
     }
 }
+
+INSTALLED_APPS = [*INSTALLED_APPS, "debug_toolbar"]
+
+MIDDLEWARE = [
+    "debug_toolbar.middleware.DebugToolbarMiddleware",
+    *MIDDLEWARE,
+]
+
+INTERNAL_IPS = ["127.0.0.1"]
+
+# Docker Desktop on Windows/Mac forwards host traffic via NAT, so show whenever DEBUG=True in dev
+DEBUG_TOOLBAR_CONFIG = {
+    "SHOW_TOOLBAR_CALLBACK": lambda _request: django_settings.DEBUG,
+}
+ 

@@ -2,6 +2,8 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 interface AppState {
+  _hasHydrated: boolean;
+  setHasHydrated: (hydrated: boolean) => void;
   accessToken: string | null;
   refreshToken: string | null;
   setTokens: (access: string, refresh: string) => void;
@@ -19,6 +21,8 @@ interface AppState {
 export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
+      _hasHydrated: false,
+      setHasHydrated: (hydrated) => set({ _hasHydrated: hydrated }),
       accessToken: null,
       refreshToken: null,
       setTokens: (accessToken, refreshToken) => set({ accessToken, refreshToken }),
@@ -38,6 +42,9 @@ export const useAppStore = create<AppState>()(
         cartToken: state.cartToken,
         currency: state.currency,
       }),
+      onRehydrateStorage: () => (state) => {
+        state?.setHasHydrated(true);
+      },
     }
   )
 );

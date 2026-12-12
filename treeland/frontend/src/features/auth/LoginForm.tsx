@@ -50,12 +50,14 @@ export function LoginForm() {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" placeholder="alex@example.com" {...register("email")} />
+            <Input id="email" type="email" autoComplete="off" readOnly
+  onFocus={(e) => e.currentTarget.removeAttribute("readOnly")} placeholder="alex@example.com" {...register("email")} />
             {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="password">Password</Label>
-            <Input id="password" type="password" {...register("password")} />
+            <Input id="password" type="password" autoComplete="new-password"   readOnly
+  onFocus={(e) => e.currentTarget.removeAttribute("readOnly")} {...register("password")}/> 
             {errors.password && (
               <p className="text-xs text-destructive">{errors.password.message}</p>
             )}

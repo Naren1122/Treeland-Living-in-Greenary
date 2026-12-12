@@ -1,9 +1,10 @@
+import { PageContainer } from "@/components/layout/PageContainer";
 import { RegisterForm } from "@/features/auth/RegisterForm";
 
 export default function RegisterPage() {
   return (
-    <main className="flex flex-1 items-center justify-center p-6">
+    <PageContainer size="centered">
       <RegisterForm />
-    </main>
+    </PageContainer>
   );
 }

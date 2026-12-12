@@ -1,0 +1,270 @@
+"use client";
+
+import { Menu, Search } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Separator } from "@/components/ui/separator";
+import {
+  Sheet,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { useLogout } from "@/features/auth/useAuth";
+import type { CategoryTree } from "@/features/catalog/types";
+import { useCategoryTree, useProducts } from "@/features/catalog/useProducts";
+import { useAppStore } from "@/lib/store";
+
+export function Navbar() {
+  const router = useRouter();
+  const { data: categories } = useCategoryTree();
+  const hasHydrated = useAppStore((s) => s._hasHydrated);
+  const accessToken = useAppStore((s) => s.accessToken);
+  const logout = useLogout();
+  const [search, setSearch] = useState("");
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const { data: searchResults } = useProducts(
+    search.trim().length >= 2 ? { search: search.trim() } : {}
+  );
+
+  const handleSignOut = () => {
+    logout();
+    setMobileOpen(false);
+    router.push("/login");
+  };
+
+  const renderSearchBox = (onSelect?: () => void) => (
+    <div className="relative w-full">
+      <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <Input
+        placeholder="Search plants..."
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        className="pl-8"
+      />
+      {search.trim().length >= 2 && searchResults && (
+        <Card className="absolute right-0 left-0 top-11 z-50 shadow-md">
+          <CardContent className="p-2">
+            {searchResults.results.length === 0 ? (
+              <p className="p-2 text-xs text-muted-foreground">No plants found.</p>
+            ) : (
+              searchResults.results.slice(0, 5).map((item) => (
+                <Link
+                  key={item.id}
+                  href={`/products/${item.slug}`}
+                  onClick={() => {
+                    setSearch("");
+                    onSelect?.();
+                  }}
+                  className="block rounded px-2 py-1.5 text-sm hover:bg-muted"
+                >
+                  {item.title}
+                </Link>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+
+  return (
+    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="flex items-center gap-2 sm:gap-6">
+          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+            <SheetTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="md:hidden"
+                  aria-label="Open navigation menu"
+                />
+              }
+            >
+              <Menu className="h-5 w-5" />
+            </SheetTrigger>
+
+            <SheetContent side="left" className="w-[85vw] max-w-xs p-0">
+              <SheetHeader className="border-b px-4 py-4">
+                <SheetTitle className="font-serif text-2xl font-semibold text-primary">
+                  Treeland
+                </SheetTitle>
+              </SheetHeader>
+
+              <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+                {renderSearchBox(() => setMobileOpen(false))}
+
+                <nav className="flex flex-col gap-1">
+                  <Button
+                    variant="ghost"
+                    className="justify-start"
+                    nativeButton={false}
+                    render={
+                      <Link
+                        href="/collections/all"
+                        onClick={() => setMobileOpen(false)}
+                      />
+                    }
+                  >
+                    Shop All
+                  </Button>
+
+                  {categories?.map((cat) => (
+                    <div key={cat.id} className="space-y-1 pt-2">
+                      <Separator className="mb-2" />
+                      <Link
+                        href={`/collections/${cat.slug}`}
+                        onClick={() => setMobileOpen(false)}
+                        className="block rounded-md px-3 py-1.5 text-sm font-semibold text-primary hover:bg-muted"
+                      >
+                        {cat.name}
+                      </Link>
+                      {(cat.children as unknown as CategoryTree[]).map((child) => (
+                        <Link
+                          key={child.id}
+                          href={`/collections/${child.slug}`}
+                          onClick={() => setMobileOpen(false)}
+                          className="block rounded-md px-5 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                        >
+                          {child.name}
+                        </Link>
+                      ))}
+                    </div>
+                  ))}
+                </nav>
+              </div>
+
+              <SheetFooter className="border-t p-4">
+                {hasHydrated && accessToken ? (
+                  <div className="flex flex-col gap-2">
+                    <Button
+                      variant="outline"
+                      className="w-full"
+                      nativeButton={false}
+                      render={
+                        <Link href="/account" onClick={() => setMobileOpen(false)} />
+                      }
+                    >
+                      Account
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="w-full"
+                      onClick={handleSignOut}
+                    >
+                      Sign Out
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    <Button
+                      variant="default"
+                      className="w-full"
+                      nativeButton={false}
+                      render={
+                        <Link href="/login" onClick={() => setMobileOpen(false)} />
+                      }
+                    >
+                      Sign In
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="w-full"
+                      nativeButton={false}
+                      render={
+                        <Link href="/register" onClick={() => setMobileOpen(false)} />
+                      }
+                    >
+                      Create Account
+                    </Button>
+                  </div>
+                )}
+              </SheetFooter>
+            </SheetContent>
+          </Sheet>
+
+          <Link href="/" className="font-serif text-2xl font-semibold text-primary">
+            Treeland
+          </Link>
+
+          <nav className="hidden items-center gap-1 md:flex">
+            <Button variant="ghost" nativeButton={false} render={<Link href="/collections/all" />}>
+              Shop All
+            </Button>
+            {categories?.map((cat) => (
+              <Popover key={cat.id}>
+                <PopoverTrigger render={<Button variant="ghost" />}>
+                  {cat.name}
+                </PopoverTrigger>
+                <PopoverContent className="w-56 p-3">
+                  <div className="flex flex-col gap-1">
+                    <Link
+                      href={`/collections/${cat.slug}`}
+                      className="rounded px-2 py-1.5 text-sm font-medium hover:bg-muted"
+                    >
+                      All {cat.name}
+                    </Link>
+                    {(cat.children as unknown as CategoryTree[]).map((child) => (
+                      <Link
+                        key={child.id}
+                        href={`/collections/${child.slug}`}
+                        className="rounded px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                      >
+                        {child.name}
+                      </Link>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            ))}
+          </nav>
+        </div>
+
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="hidden w-48 sm:block md:w-64">{renderSearchBox()}</div>
+
+          {hasHydrated && accessToken ? (
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                nativeButton={false}
+                render={<Link href="/account" />}
+              >
+                Account
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="hidden sm:inline-flex"
+                onClick={handleSignOut}
+              >
+                Sign Out
+              </Button>
+            </div>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              nativeButton={false}
+              render={<Link href="/login" />}
+            >
+              Sign In
+            </Button>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}

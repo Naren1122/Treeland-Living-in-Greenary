@@ -118,6 +118,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/categories/tree/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return nested category tree for the mega-menu (Redis-cached). */
+        get: operations["v1_categories_tree_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/collections/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description List or retrieve curated collections by slug. */
+        get: operations["v1_collections_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/collections/{slug}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description List or retrieve curated collections by slug. */
+        get: operations["v1_collections_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health/": {
         parameters: {
             query?: never;
@@ -128,6 +179,57 @@ export interface paths {
         get: operations["v1_health_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description List, filter, search, and retrieve products with zero N+1 queries. */
+        get: operations["v1_products_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{slug}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description List, filter, search, and retrieve products with zero N+1 queries. */
+        get: operations["v1_products_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{slug}/reviews/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Create a review for a product (1 per authenticated user). */
+        post: operations["v1_products_reviews_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -155,9 +257,43 @@ export interface components {
             /** Format: date-time */
             readonly updated_at: string;
         };
+        CategoryTree: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            slug: string;
+            image_url?: string;
+            display_order?: number;
+            readonly children: {
+                [key: string]: unknown;
+            }[];
+        };
+        Collection: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            slug: string;
+            description: string;
+            banner_url?: string;
+            /** Format: date-time */
+            ends_at?: string | null;
+        };
         HealthCheck: {
             status: string;
         };
+        /**
+         * @description * `low` - Low Light
+         *     * `medium` - Medium Light
+         *     * `bright` - Bright Indirect
+         * @enum {string}
+         */
+        LightLevelEnum: "low" | "medium" | "bright";
+        /**
+         * @description * `image` - Image
+         *     * `model_3d` - 3D Model (.glb)
+         * @enum {string}
+         */
+        MediaTypeEnum: "image" | "model_3d";
         PaginatedAddressList: {
             /** @example 123 */
             count: number;
@@ -172,6 +308,36 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Address"][];
+        };
+        PaginatedCollectionList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Collection"][];
+        };
+        PaginatedProductListList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ProductList"][];
         };
         PatchedAddress: {
             /** Format: uuid */
@@ -198,6 +364,65 @@ export interface components {
             first_name?: string;
             last_name?: string;
         };
+        ProductDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            title: string;
+            slug: string;
+            readonly category_name: string;
+            readonly category_slug: string;
+            pet_friendly?: boolean;
+            light_level?: components["schemas"]["LightLevelEnum"];
+            readonly variants: components["schemas"]["ProductVariant"][];
+            readonly media: components["schemas"]["ProductMedia"][];
+            /** Format: double */
+            readonly avg_rating: number;
+            readonly review_count: number;
+            description: string;
+            care_guide?: string;
+            readonly collections: components["schemas"]["Collection"][];
+            readonly reviews: components["schemas"]["Review"][];
+        };
+        ProductList: {
+            /** Format: uuid */
+            readonly id: string;
+            title: string;
+            slug: string;
+            readonly category_name: string;
+            readonly category_slug: string;
+            pet_friendly?: boolean;
+            light_level?: components["schemas"]["LightLevelEnum"];
+            readonly variants: components["schemas"]["ProductVariant"][];
+            readonly media: components["schemas"]["ProductMedia"][];
+            /** Format: double */
+            readonly avg_rating: number;
+            readonly review_count: number;
+        };
+        ProductMedia: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            variant?: string | null;
+            media_type?: components["schemas"]["MediaTypeEnum"];
+            /** Format: uri */
+            url: string;
+            alt_text?: string;
+            display_order?: number;
+        };
+        ProductVariant: {
+            /** Format: uuid */
+            readonly id: string;
+            sku: string;
+            pot_color: string;
+            pot_color_hex?: string;
+            size?: components["schemas"]["SizeEnum"];
+            /** Format: decimal */
+            price: string;
+            /** Format: decimal */
+            compare_at_price?: string | null;
+            stock_qty?: number;
+            is_preorder?: boolean;
+        };
         Register: {
             /** Format: uuid */
             readonly id: string;
@@ -207,6 +432,24 @@ export interface components {
             first_name?: string;
             last_name?: string;
         };
+        Review: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly user_id: string;
+            rating: number;
+            comment: string;
+            readonly author_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `small` - Small
+         *     * `medium` - Medium
+         *     * `large` - Large
+         * @enum {string}
+         */
+        SizeEnum: "small" | "medium" | "large";
         TokenObtainPair: {
             email: string;
             password: string;
@@ -237,10 +480,14 @@ export interface operations {
     v1_accounts_addresses_list: {
         parameters: {
             query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
+                /** @description A search term. */
+                search?: string;
             };
             header?: never;
             path?: never;
@@ -522,6 +769,79 @@ export interface operations {
             };
         };
     };
+    v1_categories_tree_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryTree"][];
+                };
+            };
+        };
+    };
+    v1_collections_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCollectionList"];
+                };
+            };
+        };
+    };
+    v1_collections_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Collection"];
+                };
+            };
+        };
+    };
     v1_health_retrieve: {
         parameters: {
             query?: never;
@@ -537,6 +857,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthCheck"];
+                };
+            };
+        };
+    };
+    v1_products_list: {
+        parameters: {
+            query?: {
+                category?: string;
+                collection?: string;
+                /**
+                 * @description * `low` - Low Light
+                 *     * `medium` - Medium Light
+                 *     * `bright` - Bright Indirect
+                 */
+                light_level?: "bright" | "low" | "medium";
+                max_price?: number;
+                min_price?: number;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                pet_friendly?: boolean;
+                pot_color?: string;
+                /** @description A search term. */
+                search?: string;
+                size?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedProductListList"];
+                };
+            };
+        };
+    };
+    v1_products_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetail"];
+                };
+            };
+        };
+    };
+    v1_products_reviews_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Review"];
+                "application/x-www-form-urlencoded": components["schemas"]["Review"];
+                "multipart/form-data": components["schemas"]["Review"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
                 };
             };
         };

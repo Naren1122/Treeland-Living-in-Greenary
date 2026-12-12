@@ -8,6 +8,14 @@
 
 ---
 
+## Roles & Access Control
+
+- **Guest (unauthenticated):** Browse categories, collections, products, and reviews; manage a guest cart via `X-Cart-Token`.
+- **Customer (`is_staff=False`):** Saved addresses, product reviews, wishlist, cart merge on login, checkout, and order history.
+- **Admin (`is_staff=True`, `is_superuser=True`):** Full access to Django Admin (`/admin/`) to upload/manage plants, variants, media, categories, coupons, orders, and storefront CMS. Uses Django's built-in `is_staff` / `is_superuser` flags (plus optional Django Groups if limited staff permissions are needed later).
+
+---
+
 ## Feature-Wise File Structure
 
 ```text
@@ -28,13 +36,13 @@ treeland/
 │   │   └── celery.py
 │   └── apps/
 │       ├── core/            # Abstract models (TimeStampedModel), mixins, permissions, pagination
-│       ├── accounts/        # models.py, serializers.py, views.py, urls.py, tests/
-│       ├── catalog/         # models.py, filters.py, serializers.py, views.py, urls.py, management/commands/seed_treeland.py, tests/
-│       ├── cart/            # models.py, services.py (merge), serializers.py, views.py, urls.py, tests/
-│       ├── promotions/      # models.py, services.py, serializers.py, views.py, urls.py, tests/
-│       ├── orders/          # models.py, services.py (checkout), webhooks.py, serializers.py, views.py, urls.py, tests/
-│       ├── storefront/      # models.py (banners, lookbook), serializers.py, views.py, urls.py, tests/
-│       └── notifications/   # models.py, services.py, tasks.py, serializers.py, views.py, urls.py, tests/
+│       ├── accounts/        # models.py, admin.py, serializers.py, views.py, urls.py, tests/
+│       ├── catalog/         # models.py, admin.py, filters.py, serializers.py, views.py, urls.py, management/commands/seed_treeland.py, tests/
+│       ├── cart/            # models.py, admin.py, services.py (merge), serializers.py, views.py, urls.py, tests/
+│       ├── promotions/      # models.py, admin.py, services.py, serializers.py, views.py, urls.py, tests/
+│       ├── orders/          # models.py, admin.py, services.py (checkout), webhooks.py, serializers.py, views.py, urls.py, tests/
+│       ├── storefront/      # models.py (banners, lookbook), admin.py, serializers.py, views.py, urls.py, tests/
+│       └── notifications/   # models.py, admin.py, services.py, tasks.py, serializers.py, views.py, urls.py, tests/
 │
 └── frontend/
     ├── package.json
@@ -91,7 +99,7 @@ treeland/
 ## Stage 1 — Feature: Auth & Accounts (`accounts` + `features/auth`)
 **Goal:** Users can register, log in with JWT, and manage saved addresses end-to-end.
 
-1. **Backend (`apps/accounts/`):** Custom `User` (email login), `Address` model, `SimpleJWT` login/register/refresh, `AddressViewSet`, and `pytest` API tests.
+1. **Backend (`apps/accounts/`):** Custom `User` (email login), `Address` model, `admin.py` (`User`, `Address`), `SimpleJWT` login/register/refresh, `AddressViewSet`, and `pytest` API tests.
 2. **Type Sync:** Export `/api/schema/` → regenerate `src/types/api.d.ts`.
 3. **Frontend (`features/auth/`):** Build `LoginForm`, `RegisterForm`, `AddressBook`, and `/account` shell using `react-hook-form` + `zod`.
 4. **Test & Verify:** Run backend `pytest` + manually test register → login → token refresh → add/delete address in the browser.
@@ -102,8 +110,9 @@ treeland/
 **Goal:** Users can browse categories/collections, filter plants with AJAX, switch pot/size swatches, view 3D models, and read/write reviews.
 
 1. **Backend (`apps/catalog/`):**
-   - Models: `Category` (mega-menu tree), `Collection` (with `ends_at`), `Product`, `ProductVariant`, `ProductMedia` (images + `.glb`), `Review`.
-   - `ProductViewSet` (`select_related` / `prefetch_related`), `django-filter` FilterSet, `SearchFilter`, `OrderingFilter`, Redis-cached `CategoryTreeView`.
+   - Models: `Category` (mega-menu tree), `Collection` (with `ends_at`), `Product`, `ProductVariant`, `ProductMedia` (images + `.glb`), `Review` (`rating` + `comment`).
+   - `admin.py`: Register `Category`, `Collection`, `Product` (with inline `ProductVariant` + `ProductMedia`), and `Review` for merchant plant management in `/admin/`.
+   - `ProductViewSet` (`select_related` / `prefetch_related`), `django-filter` FilterSet, `SearchFilter`, `OrderingFilter`, Redis-cached `CategoryTreeView`, and `django-debug-toolbar` in dev.
    - `seed_treeland` management command + `pytest` tests (filtering, N+1 query count, review permissions).
 2. **Type Sync:** Regenerate `src/types/api.d.ts`.
 3. **Frontend (`features/catalog/` + `components/layout/`):**
@@ -118,7 +127,7 @@ treeland/
 **Goal:** Guest and logged-in shoppers can use the slide-out cart drawer, apply coupons, save wishlist items, and merge carts on login.
 
 1. **Backend (`apps/cart/`, `apps/promotions/`):**
-   - `Cart` (`user` or `session_token` UUID via `X-Cart-Token`), `CartItem`, `WishlistItem`, `Coupon` + `CouponValidationService`.
+   - `Cart` (`user` or `session_token` UUID via `X-Cart-Token`), `CartItem`, `WishlistItem`, `Coupon` + `CouponValidationService`, and `admin.py` (`Cart`, `Coupon`).
    - Login cart-merge service (caps quantities at `variant.stock_qty`).
    - `pytest` tests for guest cart, stock limits, expired/min-spend coupons, and login merge.
 2. **Type Sync:** Regenerate `src/types/api.d.ts`.
@@ -133,7 +142,7 @@ treeland/
 **Goal:** Concurrency-safe checkout with Stripe Test Mode (plus Demo COD) and order history.
 
 1. **Backend (`apps/orders/`):**
-   - `Order` & `OrderItem` snapshot models.
+   - `Order` & `OrderItem` snapshot models + `admin.py` (`Order`, `OrderItem`).
    - `CheckoutService` (`transaction.atomic()` + `select_for_update()`), server-side price/discount calculation, Stripe `PaymentIntent`.
    - Verified `/api/v1/webhooks/stripe/` handler (idempotent stock deduction) + Demo COD endpoint.
    - `pytest` tests mocking Stripe webhooks, idempotency, and out-of-stock race conditions.
@@ -149,7 +158,7 @@ treeland/
 **Goal:** Complete Treeland's signature homepage sections and back-in-stock/newsletter alerts.
 
 1. **Backend (`apps/storefront/`, `apps/notifications/`):**
-   - `Banner`, `Lookbook`, `LookbookPin`, `BackInStockAlert`, `NewsletterSubscriber`.
+   - `Banner`, `Lookbook`, `LookbookPin`, `BackInStockAlert`, `NewsletterSubscriber`, and `admin.py` for CMS/alert management.
    - Redis-cached `GET /api/v1/storefront/home/` and `/api/v1/currencies/rates/`.
    - Back-in-stock trigger when `stock_qty` goes `0` → `> 0` (Celery locally; QStash/sync fallback on free Render).
    - `pytest` tests for home payload, currency rates, and stock-alert triggers.

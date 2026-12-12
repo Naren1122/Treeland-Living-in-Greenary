@@ -13,3 +13,6 @@ pytest
 pytest-django
 djangorestframework-simplejwt
 ruff
+django-filter
+django-debug-toolbar
+django-debug-toolbar

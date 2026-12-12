@@ -1,7 +1,7 @@
 """Base Django settings for Treeland.ie shared foundations that is applied for all 
 setting."""
 
-import os
+import os 
 from pathlib import Path
 from datetime import timedelta
 
@@ -27,6 +27,8 @@ INSTALLED_APPS = [
     # Local
     "apps.core",
     "apps.accounts",
+    "django_filters",
+    "apps.catalog"
 ]
 
 MIDDLEWARE = [
@@ -85,6 +87,11 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.StandardPagination",
     "PAGE_SIZE": 20,
+    "DEFAULT_FILTER_BACKENDS": (
+        "django_filters.rest_framework.DjangoFilterBackend",
+        "rest_framework.filters.SearchFilter",
+        "rest_framework.filters.OrderingFilter",
+    ),
 }
 
 SIMPLE_JWT = {
