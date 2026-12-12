@@ -70,8 +70,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Typecheck
-        run: npx tsc --noEmit
+      - name: Typegen & Typecheck
+        run: npx next typegen && npx tsc --noEmit
 
       - name: Lint
         run: npm run lint

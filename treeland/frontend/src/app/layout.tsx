@@ -20,7 +20,11 @@ export const metadata: Metadata = {
   description: "Curated indoor plants, artisan planters, and botanical care.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html
       lang="en"
