@@ -1,6 +1,6 @@
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
-from django.db.models import Avg, Count, Min  
+from django.db.models import Avg, Count, Min
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import filters, generics, permissions, viewsets
@@ -17,7 +17,8 @@ from .serializers import (
     ReviewSerializer,
 )
 
-CATEGORY_TREE_CACHE_KEY = "catalog:category_tree" #unique key name used to save and look up the category tree in Redis.
+# unique key name used to save and look up the category tree in Redis.
+CATEGORY_TREE_CACHE_KEY = "catalog:category_tree"
 
 
 class CategoryTreeView(generics.ListAPIView):
@@ -49,9 +50,11 @@ class CollectionViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class ProductOrderingFilter(filters.OrderingFilter):
-    """Order by annotated min_price instead of variants__price to avoid duplicate JOIN rows."""
+    """Order by annotated min_price instead of variants__price to avoid duplicate JOIN rows.
 
-    """eutai plant ko size ausar different huna sakxa so when sort out price suppose avoid showing same duplicate plant."""
+    eutai plant ko size ausar different huna sakxa so when sort out price
+    avoid showing same duplicate plant.
+    """
 
     def get_ordering(self, request, queryset, view):
         ordering = super().get_ordering(request, queryset, view)

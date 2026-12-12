@@ -50,10 +50,12 @@ class Address(UUIDModel, TimeStampedModel):
     state = models.CharField(max_length=100)
     postal_code = models.CharField(max_length=20)
     country = models.CharField(max_length=100)
-    is_default = models.BooleanField(default=False) # same user ko multiple address madhya main address
+    # same user ko multiple address madhya main address
+    is_default = models.BooleanField(default=False)
 
     class Meta:
-        verbose_name_plural = "addresses" # django admin ma model ko plural naam "Address" nadekhos vanera manually "addresses" lekheko.
+        # django admin ma model ko plural naam "Address" nadekhos vanera "addresses" lekheko.
+        verbose_name_plural = "addresses"
         ordering = ["-is_default", "-created_at"] # default address to top then newest created
 
     def __str__(self):

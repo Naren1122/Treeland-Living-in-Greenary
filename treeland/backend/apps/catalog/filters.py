@@ -4,7 +4,8 @@ from .models import Product
 
 
 class ProductFilter(django_filters.FilterSet):
-    category = django_filters.CharFilter(field_name="category__slug", lookup_expr="iexact") # iexact means i = case insensitive and exact means full match.
+    # iexact means i = case insensitive and exact means full match.
+    category = django_filters.CharFilter(field_name="category__slug", lookup_expr="iexact")
     collection = django_filters.CharFilter(
         field_name="collections__slug", lookup_expr="iexact"
     )

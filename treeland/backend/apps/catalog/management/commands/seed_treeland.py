@@ -46,7 +46,9 @@ class Command(BaseCommand):
             defaults={
                 "title": "Monstera Deliciosa",
                 "description": "Iconic split-leaf tropical plant for bright living spaces.",
-                "care_guide": "Water weekly when top 2 inches of soil are dry. Bright indirect light.",
+                "care_guide": (
+                    "Water weekly when top 2 inches of soil are dry. Bright indirect light."
+                ),
                 "category": indoor,
                 "pet_friendly": False,
                 "light_level": Product.LightLevel.BRIGHT,

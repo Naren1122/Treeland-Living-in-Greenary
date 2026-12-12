@@ -1,8 +1,10 @@
-from rest_framework import generics, permissions, viewsets #generics : pre-build so u dont have to write post, get, update, patch. 
-# viewsets : Combine all CRUD actions(list, create, retrive, update,destry) into single class(ModelViewSet, AddressViewset)
+# generics: pre-build so u dont have to write post, get, update, patch.
+# viewsets: Combine all CRUD actions(list, create, retrieve, update, destroy) into single class
+from rest_framework import generics, permissions, viewsets
 
 from .models import Address
-from .serializers import AddressSerializer, RegisterSerializer, UserSerializer 
+from .serializers import AddressSerializer, RegisterSerializer, UserSerializer
+
 
 class RegisterView(generics.CreateAPIView):
     """Register a new user account."""

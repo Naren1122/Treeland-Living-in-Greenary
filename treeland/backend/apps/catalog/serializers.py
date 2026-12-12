@@ -4,7 +4,8 @@ from .models import Category, Collection, Product, ProductMedia, ProductVariant,
 
 
 class CategoryTreeSerializer(serializers.ModelSerializer):
-    children = serializers.SerializerMethodField() # parent category vitra sub-category nested list banayera dinccha.
+    # parent category vitra sub-category nested list banayera dinccha.
+    children = serializers.SerializerMethodField()
 
     class Meta:
         model = Category

@@ -1,9 +1,10 @@
-from django.contrib.auth import get_user_model #jango active user lyaune jastai ->accounts.User
+from django.contrib.auth import get_user_model  #jango active user lyaune jastai ->accounts.User
 from rest_framework import serializers
 
 from .models import Address
 
-User = get_user_model() # AUTH_USER_MODEL ma set gareko custom User class lai User variable ma rakhchha.
+# AUTH_USER_MODEL ma set gareko custom User class lai User variable ma rakhchha.
+User = get_user_model()
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
@@ -21,7 +22,8 @@ class RegisterSerializer(serializers.ModelSerializer):
         read_only_fields = ["id"]
 
     def create(self, validated_data):
-        return User.objects.create_user(**validated_data) # email normalize and password hashing garxa.
+        # email normalize and password hashing garxa.
+        return User.objects.create_user(**validated_data)
 
 
 class AddressSerializer(serializers.ModelSerializer):

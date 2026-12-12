@@ -7,7 +7,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 
-class HealthCheckSerializer(serializers.Serializer): # api le kasto json reponse pathaucha vanera garcha.
+# api le kasto json reponse pathaucha vanera garcha.
+class HealthCheckSerializer(serializers.Serializer):
     status = serializers.CharField()
 
 
