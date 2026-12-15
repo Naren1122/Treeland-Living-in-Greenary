@@ -21,7 +21,7 @@ export default function CollectionPage({
           <Skeleton className="h-16 w-full rounded-lg" />
           <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
             <Skeleton className="hidden h-72 rounded-lg lg:block" />
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
                 <Skeleton key={i} className="aspect-[3/4] w-full rounded-lg" />
               ))}

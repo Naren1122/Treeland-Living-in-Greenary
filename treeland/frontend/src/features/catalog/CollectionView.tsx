@@ -6,6 +6,7 @@ import { useState } from "react";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { PaginationBar } from "@/components/layout/PaginationBar";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -28,11 +29,15 @@ import { ProductCard } from "@/features/catalog/ProductCard";
 import type { ProductFilters } from "@/features/catalog/types";
 import { useProducts } from "@/features/catalog/useProducts";
 
+const PAGE_SIZE = 12;
+
 export function CollectionView({ slug }: { slug: string }) {
   const initialCategory = slug === "all" ? undefined : slug;
   const [filters, setFilters] = useState<ProductFilters>({
     category: initialCategory,
     ordering: "-created_at",
+    page: 1,
+    page_size: PAGE_SIZE,
   });
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -40,8 +45,15 @@ export function CollectionView({ slug }: { slug: string }) {
   const products = data
     ? Array.from(new Map(data.results.map((p) => [p.id, p])).values())
     : [];
+  const handleFilterChange = (next: ProductFilters) =>
+    setFilters({ ...next, page: 1, page_size: PAGE_SIZE });
   const resetFilters = () =>
-    setFilters({ category: initialCategory, ordering: "-created_at" });
+    setFilters({
+      category: initialCategory,
+      ordering: "-created_at",
+      page: 1,
+      page_size: PAGE_SIZE,
+    });
 
   return (
     <PageContainer className="space-y-6">
@@ -67,7 +79,7 @@ export function CollectionView({ slug }: { slug: string }) {
                 <div className="flex-1 overflow-y-auto p-4">
                   <FilterSidebar
                     filters={filters}
-                    onChange={setFilters}
+                    onChange={handleFilterChange}
                     onReset={resetFilters}
                     embedded
                   />
@@ -93,7 +105,11 @@ export function CollectionView({ slug }: { slug: string }) {
             <Select
               value={filters.ordering ?? "-created_at"}
               onValueChange={(ordering) =>
-                setFilters({ ...filters, ordering: ordering ?? "-created_at" })
+                setFilters({
+                  ...filters,
+                  ordering: ordering ?? "-created_at",
+                  page: 1,
+                })
               }
             >
               <SelectTrigger className="w-44 sm:w-48">
@@ -113,34 +129,46 @@ export function CollectionView({ slug }: { slug: string }) {
         <aside className="hidden lg:block">
           <FilterSidebar
             filters={filters}
-            onChange={setFilters}
+            onChange={handleFilterChange}
             onReset={resetFilters}
           />
         </aside>
 
-        {isPending ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="aspect-[3/4] w-full rounded-lg" />
-            ))}
-          </div>
-        ) : products.length === 0 ? (
-          <EmptyState
-            title="No plants match your filters"
-            description="Try adjusting your light level, pot size, or price range."
-            action={
-              <Button variant="outline" onClick={resetFilters}>
-                Reset Filters
-              </Button>
-            }
+        <div className="space-y-6">
+          {isPending ? (
+            <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Skeleton key={i} className="aspect-[3/4] w-full rounded-lg" />
+              ))}
+            </div>
+          ) : products.length === 0 ? (
+            <EmptyState
+              title="No plants match your filters"
+              description="Try adjusting your light level, pot size, or price range."
+              action={
+                <Button variant="outline" onClick={resetFilters}>
+                  Reset Filters
+                </Button>
+              }
+            />
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-3">
+              {products.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          )}
+
+          <PaginationBar
+            page={filters.page ?? 1}
+            totalCount={data?.count ?? 0}
+            pageSize={PAGE_SIZE}
+            onPageChange={(nextPage) => {
+              setFilters((prev) => ({ ...prev, page: nextPage }));
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
           />
-        ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        )}
+        </div>
       </div>
     </PageContainer>
   );

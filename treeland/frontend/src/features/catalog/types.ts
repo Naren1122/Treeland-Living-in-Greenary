@@ -21,4 +21,5 @@ export interface ProductFilters {
   max_price?: string;
   ordering?: string;
   page?: number;
+  page_size?: number;
 }

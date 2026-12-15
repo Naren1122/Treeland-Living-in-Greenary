@@ -1,5 +1,6 @@
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from rest_framework.test import APIClient
 
@@ -101,4 +102,55 @@ def test_review_permissions_and_uniqueness(api_client, sample_catalog):
     assert edit_res.status_code == 200
     assert edit_res.json()["rating"] == 4
     assert edit_res.json()["comment"] == "Updated comment!"
+    assert api_client.delete(detail_url).status_code == 204
+
+
+@pytest.mark.django_db
+def test_admin_product_permissions(api_client, sample_catalog):
+    p1, _ = sample_catalog
+    list_url = reverse("admin-product-list")
+
+    # Unauthenticated -> 401
+    assert api_client.get(list_url).status_code == 401
+
+    # Regular customer -> 403
+    customer = User.objects.create_user(email="cust@treeland.test", password="Password123!")
+    api_client.force_authenticate(user=customer)
+    assert api_client.get(list_url).status_code == 403
+
+    # Admin (is_staff=True) -> 200 & can create/toggle/delete
+    admin_user = User.objects.create_user(
+        email="admin@treeland.test", password="Password123!", is_staff=True
+    )
+    api_client.force_authenticate(user=admin_user)
+    assert api_client.get(list_url).status_code == 200
+
+    create_res = api_client.post(
+        list_url,
+        {
+            "title": "Snake Plant",
+            "slug": "snake-plant",
+            "description": "Hardy indoor plant.",
+            "category": str(p1.category_id),
+            "sku": "SNK-1",
+            "price": "29.00",
+            "stock_qty": 12,
+            "image": SimpleUploadedFile("snake.png", b"fake-png-bytes", content_type="image/png"),
+        },
+        format="multipart",
+    )
+    assert create_res.status_code == 201
+    detail_url = reverse("admin-product-detail", kwargs={"slug": "snake-plant"})
+    detail_res = api_client.get(detail_url)
+    assert detail_res.status_code == 200
+    assert "/media/products/snake-plant/" in detail_res.json()["media"][0]["url"]
+    patch_res = api_client.patch(
+        detail_url,
+        {"title": "Snake Plant Updated", "price": "34.00", "is_active": False},
+        format="json",
+    )
+    assert patch_res.status_code == 200
+    updated_detail = api_client.get(detail_url).json()
+    assert updated_detail["title"] == "Snake Plant Updated"
+    assert updated_detail["variants"][0]["price"] == "34.00"
     assert api_client.delete(detail_url).status_code == 204

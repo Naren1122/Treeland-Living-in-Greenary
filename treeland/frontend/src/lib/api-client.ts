@@ -45,7 +45,11 @@ export async function apiFetch<T>(
   const cartToken = state?.cartToken ?? null;
 
   const mergedHeaders = new Headers(headers);
-  if (!mergedHeaders.has("Content-Type") && rest.body) {
+  if (
+    !mergedHeaders.has("Content-Type") &&
+    rest.body &&
+    !(rest.body instanceof FormData)
+  ) {
     mergedHeaders.set("Content-Type", "application/json");
   }
   if (authToken) {

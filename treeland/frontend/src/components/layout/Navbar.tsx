@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, Search } from "lucide-react";
+import { Menu, Search, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -18,7 +18,9 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { useLogout } from "@/features/auth/useAuth";
+import { useLogout, useMe } from "@/features/auth/useAuth";
+import { CartDrawer } from "@/features/cart/CartDrawer";
+import { useCart } from "@/features/cart/useCart";
 import type { CategoryTree } from "@/features/catalog/types";
 import { useCategoryTree, useProducts } from "@/features/catalog/useProducts";
 import { useAppStore } from "@/lib/store";
@@ -28,6 +30,9 @@ export function Navbar() {
   const { data: categories } = useCategoryTree();
   const hasHydrated = useAppStore((s) => s._hasHydrated);
   const accessToken = useAppStore((s) => s.accessToken);
+  const setCartDrawerOpen = useAppStore((s) => s.setCartDrawerOpen);
+  const { data: me } = useMe();
+  const { data: cart } = useCart();
   const logout = useLogout();
   const [search, setSearch] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -148,6 +153,18 @@ export function Navbar() {
               <SheetFooter className="border-t p-4">
                 {hasHydrated && accessToken ? (
                   <div className="flex flex-col gap-2">
+                    {me?.is_staff && (
+                      <Button
+                        variant="secondary"
+                        className="w-full"
+                        nativeButton={false}
+                        render={
+                          <Link href="/admin" onClick={() => setMobileOpen(false)} />
+                        }
+                      >
+                        Admin Panel
+                      </Button>
+                    )}
                     <Button
                       variant="outline"
                       className="w-full"
@@ -234,8 +251,34 @@ export function Navbar() {
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="hidden w-48 sm:block md:w-64">{renderSearchBox()}</div>
 
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Open cart"
+            className="relative"
+            onClick={() => setCartDrawerOpen(true)}
+          >
+            <ShoppingBag className="h-5 w-5" />
+            {(cart?.item_count ?? 0) > 0 && (
+              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+                {cart?.item_count}
+              </span>
+            )}
+          </Button>
+
           {hasHydrated && accessToken ? (
             <div className="flex items-center gap-2">
+              {me?.is_staff && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="hidden sm:inline-flex"
+                  nativeButton={false}
+                  render={<Link href="/admin" />}
+                >
+                  Admin
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"
@@ -265,6 +308,7 @@ export function Navbar() {
           )}
         </div>
       </div>
+      <CartDrawer />
     </header>
   );
 }

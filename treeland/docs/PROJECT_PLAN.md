@@ -127,13 +127,13 @@ treeland/
 **Goal:** Guest and logged-in shoppers can use the slide-out cart drawer, apply coupons, save wishlist items, and merge carts on login.
 
 1. **Backend (`apps/cart/`, `apps/promotions/`):**
-   - `Cart` (`user` or `session_token` UUID via `X-Cart-Token`), `CartItem`, `WishlistItem`, `Coupon` + `CouponValidationService`, and `admin.py` (`Cart`, `Coupon`).
+   - `Cart` (`user` or `session_token` UUID via `X-Cart-Token`), `CartItem`, `WishlistItem`, `Coupon` + `CouponValidationService`, `AdminCouponViewSet`, and `admin.py` (`Cart`, `Coupon`).
    - Login cart-merge service (caps quantities at `variant.stock_qty`).
    - `pytest` tests for guest cart, stock limits, expired/min-spend coupons, and login merge.
 2. **Type Sync:** Regenerate `src/types/api.d.ts`.
 3. **Frontend (`features/cart/`):**
    - `CartDrawer` (`shadcn/ui Sheet`) with optimistic quantity updates & `CouponInput`.
-   - `StickyAddToCart` bar on Product Detail Pages + Wishlist heart toggle on `ProductCard`.
+   - `StickyAddToCart` bar on Product Detail Pages + Wishlist heart toggle on `ProductCard` + `/admin` Promo Coupons manager UI.
 4. **Test & Verify:** Run `pytest` + test guest add-to-cart → apply coupon → log in → verify cart items merged in the drawer.
 
 ---
@@ -142,8 +142,8 @@ treeland/
 **Goal:** Concurrency-safe checkout with Stripe Test Mode (plus Demo COD) and order history.
 
 1. **Backend (`apps/orders/`):**
-   - `Order` & `OrderItem` snapshot models + `admin.py` (`Order`, `OrderItem`).
-   - `CheckoutService` (`transaction.atomic()` + `select_for_update()`), server-side price/discount calculation, Stripe `PaymentIntent`.
+   - `Order` & `OrderItem` snapshot models + `CouponUsage(coupon, user, order)` (1-use-per-user / first-order enforcement) + `admin.py` (`Order`, `OrderItem`).
+   - `CheckoutService` (`transaction.atomic()` + `select_for_update()`), server-side price/discount calculation, atomic coupon `used_count` increment, and Stripe `PaymentIntent`.
    - Verified `/api/v1/webhooks/stripe/` handler (idempotent stock deduction) + Demo COD endpoint.
    - `pytest` tests mocking Stripe webhooks, idempotency, and out-of-stock race conditions.
 2. **Type Sync:** Regenerate `src/types/api.d.ts`.
@@ -164,8 +164,8 @@ treeland/
    - `pytest` tests for home payload, currency rates, and stock-alert triggers.
 2. **Type Sync:** Regenerate `src/types/api.d.ts`.
 3. **Frontend (`features/storefront/`, `features/notifications/`):**
-   - Homepage (`/`): Hero Carousel, Flash-Sale `CountdownTimer`, `BeforeAfterSlider` (`react-compare-slider`), `LookbookSection` (hotspot `Popover`s), `CurrencySwitcher`.
-   - `BackInStockModal` ("Notify Me" on out-of-stock variants) and Footer `NewsletterForm`.
+   - Homepage (`/`): Hero Carousel (featuring seasonal/flash-sale promo codes), Flash-Sale `CountdownTimer`, `BeforeAfterSlider` (`react-compare-slider`), `LookbookSection` (hotspot `Popover`s), `CurrencySwitcher`.
+   - `BackInStockModal` ("Notify Me" on out-of-stock variants) and Footer `NewsletterForm` (delivers `WELCOME10` welcome coupon on signup).
 4. **Test & Verify:** Run `pytest` + verify homepage SSR/ISR, lookbook pins, currency switching, and out-of-stock alert submission.
 
 ---
@@ -176,3 +176,21 @@ treeland/
 1. **Hardening:** Backend `Dockerfile` (`gunicorn` + `whitenoise` + non-root user), `django-storages` (Supabase Storage/Cloudinary), Next.js `generateMetadata` SEO, `loading.tsx`, `error.tsx`.
 2. **Provision Free Cloud:** **Neon** (Postgres), **Upstash** (Redis), **Supabase Storage / Cloudinary** (Media), **Brevo / Resend** (Email), **Render** (Backend), **Vercel** (Frontend).
 3. **CD & Smoke Test:** Add Render deploy webhook to `.github/workflows/ci.yml` on `main` push; run migrations & `seed_treeland` on Neon; verify live checkout & filtering end-to-end.
+
+---
+
+## Scaling & High-Traffic Strategy
+
+### Early Development Stage (Build In Now — Stages 0–6)
+- **Query Efficiency:** Enforce `select_related` / `prefetch_related` on all list/detail endpoints, verify with `django_assert_num_queries` and `django-debug-toolbar`, and paginate all collections (`StandardPagination`).
+- **Indexes & Concurrency Safety:** Add DB indexes on frequently filtered/ordered fields (`slug`, `is_active`, `category`, `created_at`) and use `transaction.atomic()` + `select_for_update()` for checkout/stock updates.
+- **Stateless Backend:** Keep auth stateless (JWT) and store uploaded media in external object storage (Supabase Storage / Cloudinary via `django-storages`) rather than local server disk.
+- **Caching & Async Jobs:** Cache hot read-only endpoints in Redis (`catalog:category_tree`, `storefront:home`) and offload emails/notifications to Celery or QStash.
+- **Rate Limiting:** Enable DRF throttling (`AnonRateThrottle`, `UserRateThrottle`) on auth and write endpoints to prevent brute-force and traffic-spike abuse.
+
+### Post-Development / Advanced Scaling (Add As Traffic Grows)
+- **CDN & Edge Caching:** Put Cloudflare / Vercel Edge in front of Next.js (ISR) and media assets so 80–90% of read traffic never hits Django or PostgreSQL.
+- **Horizontal Scaling & Load Balancing:** Run multiple stateless Gunicorn/Django containers behind a Load Balancer with autoscaling.
+- **Database Scaling:** Add `PgBouncer` connection pooling, route read traffic to PostgreSQL read replicas, denormalize `min_price` / `avg_rating` onto `Product`, and switch deep feeds from `OFFSET` to `CursorPagination`.
+- **Dedicated Search Engine:** Offload `ILIKE` search and faceted filter counts to Meilisearch / Typesense / Elasticsearch for 1M+ SKU catalogs.
+- **Observability:** Add Sentry error tracking, slow-query logging, and metrics (Prometheus/Grafana) to identify real bottlenecks before scaling hardware.

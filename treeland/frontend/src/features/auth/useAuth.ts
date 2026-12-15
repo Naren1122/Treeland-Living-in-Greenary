@@ -28,9 +28,20 @@ export function useLogin() {
         method: "POST",
         body: JSON.stringify(payload),
       }),
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       setTokens(data.access, data.refresh);
+      const guestToken = useAppStore.getState().cartToken;
+      if (guestToken) {
+        try {
+          await apiFetch("/cart/merge/", { method: "POST" });
+          useAppStore.getState().setCartToken(null);
+        } catch {
+          // Ignore cart merge errors on login
+        }
+      }
       queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      queryClient.invalidateQueries({ queryKey: ["cart"] });
+      queryClient.invalidateQueries({ queryKey: ["wishlist"] });
     },
   });
 }

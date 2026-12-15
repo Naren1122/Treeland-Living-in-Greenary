@@ -3,13 +3,15 @@ from django.db import IntegrityError, transaction
 from django.db.models import Avg, Count, Min
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
-from rest_framework import filters, generics, permissions, viewsets
+from rest_framework import filters, generics, parsers, permissions, viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from .filters import ProductFilter
 from .models import Category, Collection, Product, Review
 from .serializers import (
+    AdminProductReadSerializer,
+    AdminProductWriteSerializer,
     CategoryTreeSerializer,
     CollectionSerializer,
     ProductDetailSerializer,
@@ -132,3 +134,30 @@ class ProductReviewDetailView(generics.RetrieveUpdateDestroyAPIView):
             product__slug=self.kwargs["slug"],
             product__is_active=True,
         )
+
+
+class AdminProductViewSet(viewsets.ModelViewSet):
+    """Admin-only CRUD for products (strictly guarded by IsAdminUser)."""
+
+    permission_classes = [permissions.IsAdminUser]
+    parser_classes = [parsers.MultiPartParser, parsers.FormParser, parsers.JSONParser]
+    search_fields = ["title", "slug", "category__name"]
+    lookup_field = "slug"
+
+    def get_queryset(self):
+        return (
+            Product.objects.all()
+            .select_related("category")
+            .prefetch_related("variants", "media", "collections")
+            .annotate(
+                avg_rating=Avg("reviews__rating"),
+                review_count=Count("reviews", distinct=True),
+                min_price=Min("variants__price"),
+            )
+            .order_by("-created_at")
+        )
+
+    def get_serializer_class(self):
+        if self.action in ("create", "update", "partial_update"):
+            return AdminProductWriteSerializer
+        return AdminProductReadSerializer

@@ -42,6 +42,44 @@ export interface paths {
         patch: operations["v1_accounts_addresses_partial_update"];
         trace?: never;
     };
+    "/api/v1/admin/products/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Admin-only CRUD for products (strictly guarded by IsAdminUser). */
+        get: operations["v1_admin_products_list"];
+        put?: never;
+        /** @description Admin-only CRUD for products (strictly guarded by IsAdminUser). */
+        post: operations["v1_admin_products_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{slug}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Admin-only CRUD for products (strictly guarded by IsAdminUser). */
+        get: operations["v1_admin_products_retrieve"];
+        /** @description Admin-only CRUD for products (strictly guarded by IsAdminUser). */
+        put: operations["v1_admin_products_update"];
+        post?: never;
+        /** @description Admin-only CRUD for products (strictly guarded by IsAdminUser). */
+        delete: operations["v1_admin_products_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Admin-only CRUD for products (strictly guarded by IsAdminUser). */
+        patch: operations["v1_admin_products_partial_update"];
+        trace?: never;
+    };
     "/api/v1/auth/login/": {
         parameters: {
             query?: never;
@@ -112,6 +150,93 @@ export interface paths {
         put?: never;
         /** @description Register a new user account. */
         post: operations["v1_auth_register_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the active user or guest cart. */
+        get: operations["v1_cart_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/coupon/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Apply or remove a promo coupon on the active cart. */
+        post: operations["v1_cart_coupon_create"];
+        /** @description Apply or remove a promo coupon on the active cart. */
+        delete: operations["v1_cart_coupon_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/items/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add a variant to the active cart (enforcing stock limits). */
+        post: operations["v1_cart_items_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/items/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Update quantity or remove an item from the active cart. */
+        delete: operations["v1_cart_items_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Update quantity or remove an item from the active cart. */
+        patch: operations["v1_cart_items_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/cart/merge/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Merge a guest X-Cart-Token cart into the logged-in user's cart. */
+        post: operations["v1_cart_merge_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -236,10 +361,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{slug}/reviews/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Retrieve, update, or delete the authenticated user's review. */
+        get: operations["v1_products_reviews_retrieve"];
+        /** @description Retrieve, update, or delete the authenticated user's review. */
+        put: operations["v1_products_reviews_update"];
+        post?: never;
+        /** @description Retrieve, update, or delete the authenticated user's review. */
+        delete: operations["v1_products_reviews_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Retrieve, update, or delete the authenticated user's review. */
+        patch: operations["v1_products_reviews_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/wishlist/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description List the authenticated user's saved wishlist plants. */
+        get: operations["v1_wishlist_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wishlist/toggle/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add or remove a plant from the authenticated user's wishlist. */
+        post: operations["v1_wishlist_toggle_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AddCartItem: {
+            /** Format: uuid */
+            variant_id: string;
+            /** @default 1 */
+            quantity: number;
+        };
         Address: {
             /** Format: uuid */
             readonly id: string;
@@ -256,6 +441,95 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+        };
+        /** @description Admin list/detail serializer including editable fields like category ID and description. */
+        AdminProductRead: {
+            /** Format: uuid */
+            readonly id: string;
+            title: string;
+            slug: string;
+            readonly category_name: string;
+            readonly category_slug: string;
+            pet_friendly?: boolean;
+            light_level?: components["schemas"]["LightLevelEnum"];
+            is_active?: boolean;
+            readonly variants: components["schemas"]["ProductVariant"][];
+            readonly media: components["schemas"]["ProductMedia"][];
+            /** Format: double */
+            readonly avg_rating: number;
+            readonly review_count: number;
+            /** Format: uuid */
+            category: string;
+            description: string;
+            care_guide?: string;
+        };
+        /** @description Create a product with an optional initial variant and image URL. */
+        AdminProductWrite: {
+            /** Format: uuid */
+            readonly id: string;
+            title: string;
+            slug: string;
+            description: string;
+            care_guide?: string;
+            /** Format: uuid */
+            category: string;
+            pet_friendly?: boolean;
+            light_level?: components["schemas"]["LightLevelEnum"];
+            is_active?: boolean;
+            sku?: string;
+            /** @default Terracotta */
+            pot_color: string;
+            /** @default #C86D51 */
+            pot_color_hex: string;
+            /** @default medium */
+            size: components["schemas"]["SizeEnum"];
+            /** Format: decimal */
+            price?: string;
+            /** @default 10 */
+            stock_qty: number;
+            /** Format: uri */
+            image?: string | null;
+            image_url?: string;
+        };
+        ApplyCoupon: {
+            code: string;
+        };
+        /** @description Serialize full Cart with items, applied coupon, and server-computed totals. */
+        Cart: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly cart_token: string;
+            readonly coupon_code: string | null;
+            readonly items: components["schemas"]["CartItem"][];
+            readonly item_count: number;
+            /** Format: double */
+            readonly subtotal: number;
+            /** Format: double */
+            readonly discount: number;
+            /** Format: double */
+            readonly total: number;
+        };
+        /** @description Serialize a CartItem using prefetched variant/product/media (zero extra queries). */
+        CartItem: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly variant_id: string;
+            readonly sku: string;
+            readonly product_title: string;
+            readonly product_slug: string;
+            readonly pot_color: string;
+            readonly pot_color_hex: string;
+            readonly size: string;
+            /** Format: decimal */
+            readonly unit_price: string;
+            readonly stock_qty: number;
+            readonly is_preorder: boolean;
+            quantity?: number;
+            /** Format: double */
+            readonly line_total: number;
+            readonly image_url: string;
         };
         CategoryTree: {
             /** Format: uuid */
@@ -309,6 +583,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Address"][];
         };
+        PaginatedAdminProductReadList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["AdminProductRead"][];
+        };
         PaginatedCollectionList: {
             /** @example 123 */
             count: number;
@@ -339,6 +628,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["ProductList"][];
         };
+        PaginatedWishlistItemList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["WishlistItem"][];
+        };
         PatchedAddress: {
             /** Format: uuid */
             readonly id?: string;
@@ -356,6 +660,48 @@ export interface components {
             /** Format: date-time */
             readonly updated_at?: string;
         };
+        /** @description Create a product with an optional initial variant and image URL. */
+        PatchedAdminProductWrite: {
+            /** Format: uuid */
+            readonly id?: string;
+            title?: string;
+            slug?: string;
+            description?: string;
+            care_guide?: string;
+            /** Format: uuid */
+            category?: string;
+            pet_friendly?: boolean;
+            light_level?: components["schemas"]["LightLevelEnum"];
+            is_active?: boolean;
+            sku?: string;
+            /** @default Terracotta */
+            pot_color: string;
+            /** @default #C86D51 */
+            pot_color_hex: string;
+            /** @default medium */
+            size: components["schemas"]["SizeEnum"];
+            /** Format: decimal */
+            price?: string;
+            /** @default 10 */
+            stock_qty: number;
+            /** Format: uri */
+            image?: string | null;
+            image_url?: string;
+        };
+        PatchedReview: {
+            /** Format: uuid */
+            readonly id?: string;
+            /** Format: uuid */
+            readonly user_id?: string;
+            rating?: number;
+            comment?: string;
+            readonly author_name?: string;
+            /** Format: date-time */
+            readonly created_at?: string;
+        };
+        PatchedUpdateCartItem: {
+            quantity?: number;
+        };
         PatchedUser: {
             /** Format: uuid */
             readonly id?: string;
@@ -363,6 +709,16 @@ export interface components {
             readonly email?: string;
             first_name?: string;
             last_name?: string;
+            /**
+             * Staff status
+             * @description Designates whether the user can log into this admin site.
+             */
+            readonly is_staff?: boolean;
+            /**
+             * Superuser status
+             * @description Designates that this user has all permissions without explicitly assigning them.
+             */
+            readonly is_superuser?: boolean;
         };
         ProductDetail: {
             /** Format: uuid */
@@ -373,6 +729,7 @@ export interface components {
             readonly category_slug: string;
             pet_friendly?: boolean;
             light_level?: components["schemas"]["LightLevelEnum"];
+            is_active?: boolean;
             readonly variants: components["schemas"]["ProductVariant"][];
             readonly media: components["schemas"]["ProductMedia"][];
             /** Format: double */
@@ -392,6 +749,7 @@ export interface components {
             readonly category_slug: string;
             pet_friendly?: boolean;
             light_level?: components["schemas"]["LightLevelEnum"];
+            is_active?: boolean;
             readonly variants: components["schemas"]["ProductVariant"][];
             readonly media: components["schemas"]["ProductMedia"][];
             /** Format: double */
@@ -467,6 +825,27 @@ export interface components {
             readonly email: string;
             first_name?: string;
             last_name?: string;
+            /**
+             * Staff status
+             * @description Designates whether the user can log into this admin site.
+             */
+            readonly is_staff: boolean;
+            /**
+             * Superuser status
+             * @description Designates that this user has all permissions without explicitly assigning them.
+             */
+            readonly is_superuser: boolean;
+        };
+        WishlistItem: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly product: components["schemas"]["ProductList"];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        WishlistToggle: {
+            /** Format: uuid */
+            product_id: string;
         };
     };
     responses: never;
@@ -625,6 +1004,154 @@ export interface operations {
             };
         };
     };
+    v1_admin_products_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAdminProductReadList"];
+                };
+            };
+        };
+    };
+    v1_admin_products_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["AdminProductWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["AdminProductWrite"];
+                "application/json": components["schemas"]["AdminProductWrite"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProductWrite"];
+                };
+            };
+        };
+    };
+    v1_admin_products_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProductRead"];
+                };
+            };
+        };
+    };
+    v1_admin_products_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["AdminProductWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["AdminProductWrite"];
+                "application/json": components["schemas"]["AdminProductWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProductWrite"];
+                };
+            };
+        };
+    };
+    v1_admin_products_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_admin_products_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["PatchedAdminProductWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedAdminProductWrite"];
+                "application/json": components["schemas"]["PatchedAdminProductWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProductWrite"];
+                };
+            };
+        };
+    };
     v1_auth_login_create: {
         parameters: {
             query?: never;
@@ -765,6 +1292,159 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Register"];
+                };
+            };
+        };
+    };
+    v1_cart_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cart"];
+                };
+            };
+        };
+    };
+    v1_cart_coupon_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyCoupon"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApplyCoupon"];
+                "multipart/form-data": components["schemas"]["ApplyCoupon"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cart"];
+                };
+            };
+        };
+    };
+    v1_cart_coupon_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_cart_items_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddCartItem"];
+                "application/x-www-form-urlencoded": components["schemas"]["AddCartItem"];
+                "multipart/form-data": components["schemas"]["AddCartItem"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cart"];
+                };
+            };
+        };
+    };
+    v1_cart_items_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_cart_items_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedUpdateCartItem"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedUpdateCartItem"];
+                "multipart/form-data": components["schemas"]["PatchedUpdateCartItem"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cart"];
+                };
+            };
+        };
+    };
+    v1_cart_merge_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cart"];
                 };
             };
         };
@@ -947,6 +1627,157 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Review"];
                 };
+            };
+        };
+    };
+    v1_products_reviews_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
+            };
+        };
+    };
+    v1_products_reviews_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Review"];
+                "application/x-www-form-urlencoded": components["schemas"]["Review"];
+                "multipart/form-data": components["schemas"]["Review"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
+            };
+        };
+    };
+    v1_products_reviews_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_products_reviews_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReview"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReview"];
+                "multipart/form-data": components["schemas"]["PatchedReview"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
+            };
+        };
+    };
+    v1_wishlist_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedWishlistItemList"];
+                };
+            };
+        };
+    };
+    v1_wishlist_toggle_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WishlistToggle"];
+                "application/x-www-form-urlencoded": components["schemas"]["WishlistToggle"];
+                "multipart/form-data": components["schemas"]["WishlistToggle"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
