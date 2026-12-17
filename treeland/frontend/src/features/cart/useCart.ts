@@ -118,11 +118,22 @@ export function useRemoveCoupon() {
   });
 }
 
-export function useWishlist() {
+export function useWishlist({
+  page = 1,
+  pageSize = 100,
+}: {
+  page?: number;
+  pageSize?: number;
+} = {}) {
   const accessToken = useAppStore((s) => s.accessToken);
+  const params = new URLSearchParams({
+    page: String(page),
+    page_size: String(pageSize),
+  });
+
   return useQuery({
-    queryKey: ["wishlist"],
-    queryFn: () => apiFetch<PaginatedWishlist>("/wishlist/"),
+    queryKey: ["wishlist", { page, pageSize }],
+    queryFn: () => apiFetch<PaginatedWishlist>(`/wishlist/?${params.toString()}`),
     enabled: Boolean(accessToken),
   });
 }

@@ -39,6 +39,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useCategoryTree } from "@/features/catalog/useProducts";
 
 import { CouponManager } from "./CouponManager";
+import { OrderManager } from "./OrderManager";
 import {
   type AdminProduct,
   useAdminProducts,
@@ -688,6 +689,9 @@ export function AdminDashboard() {
                     <p className="text-xs text-muted-foreground">
                       {product.category_name} · {product.variants.length} variant(s)
                       {product.variants[0] ? ` · From $${product.variants[0].price}` : ""}
+                      {" · "}
+                      Stock:{" "}
+                      {product.variants.reduce((sum, v) => sum + (v.stock_qty ?? 0), 0)}
                     </p>
                   </div>
 
@@ -745,6 +749,8 @@ export function AdminDashboard() {
           />
         </CardContent>
       </Card>
+
+      <OrderManager />
 
       <CouponManager />
     </PageContainer>

@@ -88,7 +88,7 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
                 review_count=Count("reviews", distinct=True),
                 min_price=Min("variants__price"),
             )
-            .distinct()
+            .distinct().order_by("-created_at")
         )
 
     def get_serializer_class(self):

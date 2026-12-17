@@ -211,6 +211,10 @@ export function ProductDetailView({ slug }: { slug: string }) {
                   variant="ghost"
                   size="icon-sm"
                   aria-label="Increase quantity"
+                  disabled={
+                    !activeVariant.is_preorder &&
+                    quantity >= (activeVariant.stock_qty ?? 0)
+                  }
                   onClick={() => setQuantity((q) => q + 1)}
                 >
                   <Plus className="h-4 w-4" />

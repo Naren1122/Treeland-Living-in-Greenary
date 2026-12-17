@@ -42,6 +42,44 @@ export interface paths {
         patch: operations["v1_accounts_addresses_partial_update"];
         trace?: never;
     };
+    "/api/v1/admin/coupons/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Admin-only CRUD for promo coupons. */
+        get: operations["v1_admin_coupons_list"];
+        put?: never;
+        /** @description Admin-only CRUD for promo coupons. */
+        post: operations["v1_admin_coupons_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/coupons/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Admin-only CRUD for promo coupons. */
+        get: operations["v1_admin_coupons_retrieve"];
+        /** @description Admin-only CRUD for promo coupons. */
+        put: operations["v1_admin_coupons_update"];
+        post?: never;
+        /** @description Admin-only CRUD for promo coupons. */
+        delete: operations["v1_admin_coupons_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Admin-only CRUD for promo coupons. */
+        patch: operations["v1_admin_coupons_partial_update"];
+        trace?: never;
+    };
     "/api/v1/admin/products/": {
         parameters: {
             query?: never;
@@ -260,6 +298,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/checkout/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Create a confirmed Cash on Delivery order from the active cart. */
+        post: operations["v1_checkout_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/collections/": {
         parameters: {
             query?: never;
@@ -302,6 +357,40 @@ export interface paths {
             cookie?: never;
         };
         get: operations["v1_health_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description List or retrieve the authenticated user's past orders. */
+        get: operations["v1_orders_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description List or retrieve the authenticated user's past orders. */
+        get: operations["v1_orders_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -442,6 +531,24 @@ export interface components {
             /** Format: date-time */
             readonly updated_at: string;
         };
+        /** @description Admin serializer for creating, toggling, and listing promo coupons. */
+        AdminCoupon: {
+            /** Format: uuid */
+            readonly id: string;
+            code: string;
+            discount_type?: components["schemas"]["DiscountTypeEnum"];
+            /** Format: decimal */
+            discount_value: string;
+            /** Format: decimal */
+            min_spend?: string;
+            max_uses?: number | null;
+            readonly used_count: number;
+            /** Format: date-time */
+            expires_at?: string | null;
+            is_active?: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
         /** @description Admin list/detail serializer including editable fields like category ID and description. */
         AdminProductRead: {
             /** Format: uuid */
@@ -485,6 +592,8 @@ export interface components {
             size: components["schemas"]["SizeEnum"];
             /** Format: decimal */
             price?: string;
+            /** Format: decimal */
+            compare_at_price?: string | null;
             /** @default 10 */
             stock_qty: number;
             /** Format: uri */
@@ -542,6 +651,20 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        /** @description Validate shipping details for POST /api/v1/checkout/. */
+        Checkout: {
+            /** Format: email */
+            email: string;
+            shipping_full_name: string;
+            shipping_phone: string;
+            shipping_street_line_1: string;
+            /** @default  */
+            shipping_street_line_2: string;
+            shipping_city: string;
+            shipping_state: string;
+            shipping_postal_code: string;
+            shipping_country: string;
+        };
         Collection: {
             /** Format: uuid */
             readonly id: string;
@@ -552,6 +675,12 @@ export interface components {
             /** Format: date-time */
             ends_at?: string | null;
         };
+        /**
+         * @description * `percent` - Percentage (%)
+         *     * `fixed` - Fixed Amount ($)
+         * @enum {string}
+         */
+        DiscountTypeEnum: "percent" | "fixed";
         HealthCheck: {
             status: string;
         };
@@ -568,6 +697,48 @@ export interface components {
          * @enum {string}
          */
         MediaTypeEnum: "image" | "model_3d";
+        /** @description Serialize Order receipt with itemized snapshots and shipping address. */
+        Order: {
+            /** Format: uuid */
+            readonly id: string;
+            order_number?: string;
+            /** Format: email */
+            email: string;
+            shipping_full_name: string;
+            shipping_phone: string;
+            shipping_street_line_1: string;
+            shipping_street_line_2?: string;
+            shipping_city: string;
+            shipping_state: string;
+            shipping_postal_code: string;
+            shipping_country: string;
+            payment_method?: components["schemas"]["PaymentMethodEnum"];
+            status?: components["schemas"]["StatusEnum"];
+            coupon_code?: string;
+            /** Format: decimal */
+            subtotal: string;
+            /** Format: decimal */
+            discount?: string;
+            /** Format: decimal */
+            total: string;
+            readonly items: components["schemas"]["OrderItem"][];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /** @description Serialize an immutable OrderItem snapshot. */
+        OrderItem: {
+            /** Format: uuid */
+            readonly id: string;
+            product_title: string;
+            sku: string;
+            pot_color: string;
+            size: string;
+            /** Format: decimal */
+            unit_price: string;
+            quantity: number;
+            /** Format: decimal */
+            line_total: string;
+        };
         PaginatedAddressList: {
             /** @example 123 */
             count: number;
@@ -582,6 +753,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Address"][];
+        };
+        PaginatedAdminCouponList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["AdminCoupon"][];
         };
         PaginatedAdminProductReadList: {
             /** @example 123 */
@@ -612,6 +798,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Collection"][];
+        };
+        PaginatedOrderList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Order"][];
         };
         PaginatedProductListList: {
             /** @example 123 */
@@ -660,6 +861,24 @@ export interface components {
             /** Format: date-time */
             readonly updated_at?: string;
         };
+        /** @description Admin serializer for creating, toggling, and listing promo coupons. */
+        PatchedAdminCoupon: {
+            /** Format: uuid */
+            readonly id?: string;
+            code?: string;
+            discount_type?: components["schemas"]["DiscountTypeEnum"];
+            /** Format: decimal */
+            discount_value?: string;
+            /** Format: decimal */
+            min_spend?: string;
+            max_uses?: number | null;
+            readonly used_count?: number;
+            /** Format: date-time */
+            expires_at?: string | null;
+            is_active?: boolean;
+            /** Format: date-time */
+            readonly created_at?: string;
+        };
         /** @description Create a product with an optional initial variant and image URL. */
         PatchedAdminProductWrite: {
             /** Format: uuid */
@@ -682,6 +901,8 @@ export interface components {
             size: components["schemas"]["SizeEnum"];
             /** Format: decimal */
             price?: string;
+            /** Format: decimal */
+            compare_at_price?: string | null;
             /** @default 10 */
             stock_qty: number;
             /** Format: uri */
@@ -720,6 +941,11 @@ export interface components {
              */
             readonly is_superuser?: boolean;
         };
+        /**
+         * @description * `cod` - Cash on Delivery
+         * @enum {string}
+         */
+        PaymentMethodEnum: "cod";
         ProductDetail: {
             /** Format: uuid */
             readonly id: string;
@@ -808,6 +1034,14 @@ export interface components {
          * @enum {string}
          */
         SizeEnum: "small" | "medium" | "large";
+        /**
+         * @description * `confirmed` - Confirmed (COD)
+         *     * `shipped` - Shipped
+         *     * `delivered` - Delivered
+         *     * `cancelled` - Cancelled
+         * @enum {string}
+         */
+        StatusEnum: "confirmed" | "shipped" | "delivered" | "cancelled";
         TokenObtainPair: {
             email: string;
             password: string;
@@ -1000,6 +1234,158 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Address"];
+                };
+            };
+        };
+    };
+    v1_admin_coupons_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAdminCouponList"];
+                };
+            };
+        };
+    };
+    v1_admin_coupons_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCoupon"];
+                "application/x-www-form-urlencoded": components["schemas"]["AdminCoupon"];
+                "multipart/form-data": components["schemas"]["AdminCoupon"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCoupon"];
+                };
+            };
+        };
+    };
+    v1_admin_coupons_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this coupon. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCoupon"];
+                };
+            };
+        };
+    };
+    v1_admin_coupons_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this coupon. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCoupon"];
+                "application/x-www-form-urlencoded": components["schemas"]["AdminCoupon"];
+                "multipart/form-data": components["schemas"]["AdminCoupon"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCoupon"];
+                };
+            };
+        };
+    };
+    v1_admin_coupons_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this coupon. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_admin_coupons_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this coupon. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedAdminCoupon"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedAdminCoupon"];
+                "multipart/form-data": components["schemas"]["PatchedAdminCoupon"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCoupon"];
                 };
             };
         };
@@ -1473,6 +1859,31 @@ export interface operations {
             };
         };
     };
+    v1_checkout_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Checkout"];
+                "application/x-www-form-urlencoded": components["schemas"]["Checkout"];
+                "multipart/form-data": components["schemas"]["Checkout"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
     v1_collections_list: {
         parameters: {
             query?: {
@@ -1537,6 +1948,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthCheck"];
+                };
+            };
+        };
+    };
+    v1_orders_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedOrderList"];
+                };
+            };
+        };
+    };
+    v1_orders_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
                 };
             };
         };

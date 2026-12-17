@@ -3,7 +3,7 @@
 import { Menu, Search, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState,useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -35,10 +35,18 @@ export function Navbar() {
   const { data: cart } = useCart();
   const logout = useLogout();
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const { data: searchResults } = useProducts(
-    search.trim().length >= 2 ? { search: search.trim() } : {}
+   useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+ const { data: searchResults } = useProducts(
+    debouncedSearch.length >= 2 ? { search: debouncedSearch } : {}
   );
 
   const handleSignOut = () => {
@@ -56,7 +64,7 @@ export function Navbar() {
         onChange={(e) => setSearch(e.target.value)}
         className="pl-8"
       />
-      {search.trim().length >= 2 && searchResults && (
+      {debouncedSearch.length >= 2 && searchResults && (
         <Card className="absolute right-0 left-0 top-11 z-50 shadow-md">
           <CardContent className="p-2">
             {searchResults.results.length === 0 ? (

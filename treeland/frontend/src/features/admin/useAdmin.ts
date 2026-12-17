@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { ProductList } from "@/features/catalog/types";
+import type { Order } from "@/features/orders/useOrders";
 import { apiFetch } from "@/lib/api-client";
 
 export interface AdminProduct extends ProductList {
@@ -217,6 +218,58 @@ export function useDeleteAdminCoupon() {
       apiFetch<void>(`/admin/coupons/${id}/`, { method: "DELETE" }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "coupons"] });
+    },
+  });
+}
+
+export function useAdminOrders({
+  page = 1,
+  pageSize = 10,
+  search = "",
+}: {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+} = {}) {
+  const params = new URLSearchParams({
+    page: String(page),
+    page_size: String(pageSize),
+  });
+  if (search.trim()) {
+    params.set("search", search.trim());
+  }
+
+  return useQuery({
+    queryKey: ["admin", "orders", { page, pageSize, search }],
+    queryFn: () =>
+      apiFetch<{ count: number; results: Order[] }>(
+        `/admin/orders/?${params.toString()}`
+      ),
+    staleTime: 0,
+    refetchInterval: 10_000,
+    refetchOnWindowFocus: true,
+  });
+}
+
+export function useUpdateAdminOrderStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      orderId,
+      status,
+    }: {
+      orderId: string;
+      status: "shipped" | "delivered" | "cancelled";
+    }) =>
+      apiFetch<Order>(`/admin/orders/${orderId}/`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: ["catalog"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
     },
   });
 }

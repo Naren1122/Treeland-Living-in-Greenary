@@ -1,24 +1,32 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { EmptyState } from "@/components/layout/EmptyState";
 import { PageContainer } from "@/components/layout/PageContainer";
+import { PaginationBar } from "@/components/layout/PaginationBar";
 import { SectionHeading } from "@/components/layout/SectionHeading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AddressBook } from "@/features/auth/AddressBook";
 import { useMe } from "@/features/auth/useAuth";
 import { useWishlist } from "@/features/cart/useCart";
 import { ProductCard } from "@/features/catalog/ProductCard";
+import { OrderHistory } from "@/features/orders/OrderHistory";
 import { useAppStore } from "@/lib/store";
+
+const WISHLIST_PAGE_SIZE = 3;
 
 export default function AccountPage() {
   const router = useRouter();
   const hasHydrated = useAppStore((s) => s._hasHydrated);
   const accessToken = useAppStore((s) => s.accessToken);
   const { isLoading } = useMe();
-  const { data: wishlist, isPending: wishlistLoading } = useWishlist();
+  const [wishlistPage, setWishlistPage] = useState(1);
+  const { data: wishlist, isPending: wishlistLoading } = useWishlist({
+    page: wishlistPage,
+    pageSize: WISHLIST_PAGE_SIZE,
+  });
 
   useEffect(() => {
     if (hasHydrated && !accessToken) {
@@ -40,6 +48,8 @@ export default function AccountPage() {
   return (
     <PageContainer size="narrow" className="space-y-10">
       <AddressBook />
+
+      <OrderHistory />
 
       <section className="space-y-6">
         <SectionHeading
@@ -63,6 +73,12 @@ export default function AccountPage() {
             ))}
           </div>
         )}
+        <PaginationBar
+          page={wishlistPage}
+          totalCount={wishlist?.count ?? 0}
+          pageSize={WISHLIST_PAGE_SIZE}
+          onPageChange={setWishlistPage}
+        />
       </section>
     </PageContainer>
   );

@@ -19,5 +19,5 @@ export function StockBadge({ stockQty, isPreorder }: StockBadgeProps) {
       </Badge>
     );
   }
-  return <Badge variant="outline">In stock</Badge>;
+  return <Badge variant="outline">{stockQty} in stock</Badge>;
 }

@@ -32,7 +32,8 @@ INSTALLED_APPS = [
     "django_filters",
     "apps.catalog",
     "apps.cart",
-    "apps.promotions"
+    "apps.promotions",
+    "apps.orders",
 ]
 
 MIDDLEWARE = [

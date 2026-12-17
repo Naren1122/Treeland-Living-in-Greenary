@@ -197,10 +197,8 @@ export function CartDrawer() {
             </div>
             <Button
               className="w-full"
-              onClick={() => {
-                setOpen(false);
-                toast.info("Checkout comes in Stage 4!");
-              }}
+              nativeButton={false}
+              render={<Link href="/checkout" onClick={() => setOpen(false)} />}
             >
               Proceed to Checkout
             </Button>
