@@ -51,7 +51,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
 
 class CheckoutSerializer(serializers.Serializer):
-    """Validate shipping details for POST /api/v1/checkout/."""
+    """Validate shipping details (and optional Buy Now item) for POST /api/v1/checkout/."""
 
     email = serializers.EmailField()
     shipping_full_name = serializers.CharField(max_length=150)
@@ -64,6 +64,11 @@ class CheckoutSerializer(serializers.Serializer):
     shipping_state = serializers.CharField(max_length=100)
     shipping_postal_code = serializers.CharField(max_length=20)
     shipping_country = serializers.CharField(max_length=100)
+    variant_id = serializers.UUIDField(required=False)
+    quantity = serializers.IntegerField(min_value=1, required=False, default=1)
+    coupon_code = serializers.CharField(
+        max_length=40, required=False, allow_blank=True, default=""
+    )
 
 
 class AdminOrderStatusSerializer(serializers.Serializer):

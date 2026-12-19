@@ -26,6 +26,20 @@ interface FilterSidebarProps {
   className?: string;
 }
 
+const LIGHT_LABELS: Record<string, string> = {
+  all: "Any light",
+  low: "Low Light",
+  medium: "Medium Light",
+  bright: "Bright Indirect",
+};
+
+const SIZE_LABELS: Record<string, string> = {
+  all: "Any size",
+  small: "Small",
+  medium: "Medium",
+  large: "Large",
+};
+
 export function FilterSidebar({
   filters,
   onChange,
@@ -62,8 +76,8 @@ export function FilterSidebar({
             })
           }
         >
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder="Any light" />
+          <SelectTrigger className="w-full bg-background">
+            <SelectValue>{LIGHT_LABELS[filters.light_level ?? "all"]}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Any light</SelectItem>
@@ -85,8 +99,8 @@ export function FilterSidebar({
             })
           }
         >
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder="Any size" />
+          <SelectTrigger className="w-full bg-background">
+            <SelectValue>{SIZE_LABELS[filters.size ?? "all"]}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Any size</SelectItem>
@@ -122,9 +136,11 @@ export function FilterSidebar({
   }
 
   return (
-    <Card className={cn("h-fit", className)}>
+    <Card className={cn("h-fit rounded-lg border-border bg-card shadow-none", className)}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-        <CardTitle className="font-serif text-xl font-semibold">Filters</CardTitle>
+        <CardTitle className="font-serif text-xl font-semibold text-primary">
+          Filters
+        </CardTitle>
         <Button variant="ghost" size="sm" onClick={onReset}>
           Reset
         </Button>

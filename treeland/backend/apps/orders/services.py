@@ -7,6 +7,7 @@ from apps.cart.models import Cart
 from apps.catalog.models import ProductVariant
 from apps.promotions.models import Coupon
 from apps.promotions.services import validate_and_calculate_discount
+from apps.storefront.services import get_active_sale_banners, get_effective_variant_price
 
 from .models import CouponUsage, Order, OrderItem
 
@@ -77,20 +78,62 @@ def _clear_cart(cart: Cart | None) -> None:
 
 # for placing order....
 @transaction.atomic
-def create_checkout_order(cart: Cart, user, shipping_data: dict) -> Order:
-    """Create a confirmed COD Order snapshot from Cart, deduct stock, and clear cart."""
-    cart_items = list(cart.items.select_related("variant__product").all())
-    if not cart_items:
-        raise ValidationError({"cart": "Your cart is empty."})
+def create_checkout_order(
+    cart: Cart | None,
+    user,
+    shipping_data: dict,
+    variant_id=None,
+    quantity: int = 1,
+) -> Order:
+    """Create a confirmed COD Order from Cart or a direct Buy Now variant."""
+    is_buy_now = variant_id is not None
 
+    if is_buy_now:
+        variant = (
+            ProductVariant.objects.select_related("product")
+            .filter(pk=variant_id, product__is_active=True)
+            .first()
+        )
+        if not variant:
+            raise ValidationError({"variant_id": "Selected product is no longer available."})
+        line_items: list[tuple[ProductVariant, int]] = [(variant, quantity)]
+    else:
+        cart_items = (
+            list(cart.items.select_related("variant__product__category").all())
+            if cart
+            else []
+        )
+        if not cart_items:
+            raise ValidationError({"cart": "Your cart is empty."})
+        line_items = [(item.variant, item.quantity) for item in cart_items]
+
+    active_banners = get_active_sale_banners()
+    effective_prices = {
+        variant.pk: get_effective_variant_price(variant, active_banners)
+        for variant, _ in line_items
+    }
     subtotal = sum(
-        (item.variant.price * item.quantity for item in cart_items),
+        (effective_prices[variant.pk] * qty for variant, qty in line_items),
         Decimal("0.00"),
     )
     discount = Decimal("0.00")
     applied_coupon = None
-    if cart.coupon:
-        applied_coupon, discount = validate_and_calculate_discount(cart.coupon.code, subtotal)
+    explicit_code = (shipping_data.get("coupon_code") or "").strip()
+    coupon_code_to_apply = explicit_code or (
+        cart.coupon.code if (not is_buy_now and cart and cart.coupon) else ""
+    )
+    if coupon_code_to_apply:
+        user_email = (
+            user.email
+            if (user and user.is_authenticated)
+            else shipping_data.get("email")
+        )
+        applied_coupon, discount = validate_and_calculate_discount(
+            coupon_code_to_apply,
+            subtotal,
+            items=line_items,
+            user_email=user_email,
+        )
         _assert_coupon_available(applied_coupon, user)
 
     total = max(subtotal - discount, Decimal("0.00"))
@@ -118,23 +161,24 @@ def create_checkout_order(cart: Cart, user, shipping_data: dict) -> Order:
         [
             OrderItem(
                 order=order,
-                variant=item.variant,
-                product_title=item.variant.product.title,
-                sku=item.variant.sku,
-                pot_color=item.variant.pot_color,
-                size=item.variant.size,
-                unit_price=item.variant.price,
-                quantity=item.quantity,
-                line_total=item.variant.price * item.quantity,
+                variant=variant,
+                product_title=variant.product.title,
+                sku=variant.sku,
+                pot_color=variant.pot_color,
+                size=variant.size,
+                unit_price=effective_prices[variant.pk],
+                quantity=qty,
+                line_total=effective_prices[variant.pk] * qty,
             )
-            for item in cart_items
+            for variant, qty in line_items
         ]
     )
 
-    items_with_qty = [(str(item.variant_id), item.quantity) for item in cart_items]
+    items_with_qty = [(str(variant.pk), qty) for variant, qty in line_items]
     _deduct_stock_for_items(items_with_qty)
     _record_coupon_usage(order)
-    _clear_cart(cart)
+    if not is_buy_now:
+        _clear_cart(cart)
     return order
 
 

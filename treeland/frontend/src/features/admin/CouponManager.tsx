@@ -1,13 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Tag, Trash2 } from "lucide-react";
+import { Plus, Tag } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
 import { EmptyState } from "@/components/layout/EmptyState";
+import { PaginationBar } from "@/components/layout/PaginationBar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,12 +32,17 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { CmsItemActions } from "./CmsItemActions";
 import {
+  type AdminCoupon,
   useAdminCoupons,
   useCreateAdminCoupon,
   useDeleteAdminCoupon,
   useToggleCouponActive,
+  useUpdateAdminCoupon,
 } from "./useAdmin";
+
+const COUPON_PAGE_SIZE = 5;
 
 const couponSchema = z.object({
   code: z.string().min(2, "Code is required"),
@@ -50,12 +56,25 @@ const couponSchema = z.object({
 
 type CouponFormValues = z.infer<typeof couponSchema>;
 
+function toLocalDateTimeInput(iso: string | null): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
+}
+
 export function CouponManager() {
   const { data, isPending } = useAdminCoupons();
   const createCoupon = useCreateAdminCoupon();
+  const updateCoupon = useUpdateAdminCoupon();
   const toggleCoupon = useToggleCouponActive();
   const deleteCoupon = useDeleteAdminCoupon();
+
   const [open, setOpen] = useState(false);
+  const [editingCoupon, setEditingCoupon] = useState<AdminCoupon | null>(null);
+  const [page, setPage] = useState(1);
 
   const {
     register,
@@ -76,44 +95,93 @@ export function CouponManager() {
     },
   });
 
+  const openCreate = () => {
+    setEditingCoupon(null);
+    reset({
+      code: "",
+      discount_type: "percent",
+      discount_value: "15.00",
+      min_spend: "0.00",
+      max_uses: "",
+      expires_at: "",
+      is_active: true,
+    });
+    setOpen(true);
+  };
+
+  const openEdit = (coupon: AdminCoupon) => {
+    setEditingCoupon(coupon);
+    reset({
+      code: coupon.code,
+      discount_type: coupon.discount_type,
+      discount_value: coupon.discount_value,
+      min_spend: coupon.min_spend,
+      max_uses: coupon.max_uses !== null ? String(coupon.max_uses) : "",
+      expires_at: toLocalDateTimeInput(coupon.expires_at),
+      is_active: coupon.is_active,
+    });
+    setOpen(true);
+  };
+
   const onSubmit = (values: CouponFormValues) => {
-    createCoupon.mutate(
-      {
-        code: values.code.trim().toUpperCase(),
-        discount_type: values.discount_type,
-        discount_value: values.discount_value,
-        min_spend: values.min_spend,
-        max_uses: values.max_uses?.trim() ? Number(values.max_uses) : null,
-        expires_at: values.expires_at?.trim()
-          ? new Date(values.expires_at).toISOString()
-          : null,
-        is_active: values.is_active,
+    const payload = {
+      code: values.code.trim().toUpperCase(),
+      discount_type: values.discount_type,
+      discount_value: values.discount_value,
+      min_spend: values.min_spend,
+      max_uses: values.max_uses?.trim() ? Number(values.max_uses) : null,
+      expires_at: values.expires_at?.trim()
+        ? new Date(values.expires_at).toISOString()
+        : null,
+      is_active: values.is_active,
+    };
+
+    if (editingCoupon) {
+      updateCoupon.mutate(
+        { id: editingCoupon.id, data: payload },
+        {
+          onSuccess: () => {
+            toast.success("Coupon updated!");
+            setOpen(false);
+            setEditingCoupon(null);
+          },
+          onError: () => toast.error("Could not update coupon."),
+        }
+      );
+      return;
+    }
+
+    createCoupon.mutate(payload, {
+      onSuccess: () => {
+        toast.success("Coupon created!");
+        reset();
+        setOpen(false);
       },
-      {
-        onSuccess: () => {
-          toast.success("Coupon created!");
-          reset();
-          setOpen(false);
-        },
-        onError: () => toast.error("Could not create coupon. Check code uniqueness."),
-      }
-    );
+      onError: () => toast.error("Could not create coupon. Check code uniqueness."),
+    });
   };
 
   const coupons = data?.results ?? [];
+  const totalPages = Math.max(1, Math.ceil(coupons.length / COUPON_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const visibleCoupons = coupons.slice(
+    (safePage - 1) * COUPON_PAGE_SIZE,
+    safePage * COUPON_PAGE_SIZE
+  );
+  const isSaving = createCoupon.isPending || updateCoupon.isPending;
 
   return (
     <Card>
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <CardTitle className="flex items-center gap-2 font-serif text-2xl">
           <Tag className="h-5 w-5 text-primary" />
-          Promo Coupons
+          Promo Coupons ({coupons.length})
         </CardTitle>
 
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger
             render={
-              <Button size="sm">
+              <Button size="sm" onClick={openCreate}>
                 <Plus className="mr-1.5 h-4 w-4" />
                 Add Coupon
               </Button>
@@ -121,19 +189,24 @@ export function CouponManager() {
           />
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="font-serif text-2xl">Create Promo Coupon</DialogTitle>
+              <DialogTitle className="font-serif text-2xl">
+                {editingCoupon ? `Edit ${editingCoupon.code}` : "New Promo Coupon"}
+              </DialogTitle>
               <DialogDescription>
-                Customers can apply this code inside the Cart Drawer.
+                {editingCoupon
+                  ? "Update discount value, spend limit, or expiry."
+                  : "Create a percentage or fixed-dollar discount code."}
               </DialogDescription>
             </DialogHeader>
 
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-2">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="coupon_code">Code</Label>
                   <Input
                     id="coupon_code"
-                    placeholder="SAVE25"
+                    placeholder="SPRING15"
+                    className="uppercase"
                     {...register("code")}
                   />
                   {errors.code && (
@@ -142,18 +215,21 @@ export function CouponManager() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Discount Type</Label>
+                  <Label htmlFor="discount_type">Type</Label>
                   <Controller
                     name="discount_type"
                     control={control}
                     render={({ field }) => (
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <SelectTrigger className="w-full">
+                      <Select
+                        value={field.value}
+                        onValueChange={(val) => field.onChange(val)}
+                      >
+                        <SelectTrigger id="discount_type" className="w-full">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="percent">Percentage (%)</SelectItem>
-                          <SelectItem value="fixed">Fixed Amount ($)</SelectItem>
+                          <SelectItem value="percent">Percent (%)</SelectItem>
+                          <SelectItem value="fixed">Fixed ($)</SelectItem>
                         </SelectContent>
                       </Select>
                     )}
@@ -164,11 +240,7 @@ export function CouponManager() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="discount_value">Discount Value</Label>
-                  <Input
-                    id="discount_value"
-                    placeholder="25.00"
-                    {...register("discount_value")}
-                  />
+                  <Input id="discount_value" {...register("discount_value")} />
                   {errors.discount_value && (
                     <p className="text-xs text-destructive">
                       {errors.discount_value.message}
@@ -178,11 +250,7 @@ export function CouponManager() {
 
                 <div className="space-y-1.5">
                   <Label htmlFor="min_spend">Min Spend ($)</Label>
-                  <Input
-                    id="min_spend"
-                    placeholder="0.00"
-                    {...register("min_spend")}
-                  />
+                  <Input id="min_spend" {...register("min_spend")} />
                 </div>
               </div>
 
@@ -192,7 +260,7 @@ export function CouponManager() {
                   <Input
                     id="max_uses"
                     type="number"
-                    min={1}
+                    min="1"
                     placeholder="Unlimited"
                     {...register("max_uses")}
                   />
@@ -225,8 +293,12 @@ export function CouponManager() {
                 </Label>
               </div>
 
-              <Button type="submit" className="w-full" disabled={createCoupon.isPending}>
-                {createCoupon.isPending ? "Creating..." : "Create Coupon"}
+              <Button type="submit" className="w-full" disabled={isSaving}>
+                {isSaving
+                  ? "Saving..."
+                  : editingCoupon
+                    ? "Save Changes"
+                    : "Create Coupon"}
               </Button>
             </form>
           </DialogContent>
@@ -242,7 +314,7 @@ export function CouponManager() {
             description="Click 'Add Coupon' to create a discount code for customers."
           />
         ) : (
-          coupons.map((coupon) => (
+          visibleCoupons.map((coupon) => (
             <Card key={coupon.id} className="shadow-none">
               <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-1">
@@ -265,43 +337,40 @@ export function CouponManager() {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={toggleCoupon.isPending}
-                    onClick={() =>
-                      toggleCoupon.mutate(
-                        { id: coupon.id, is_active: !coupon.is_active },
-                        {
-                          onSuccess: () =>
-                            toast.success(
-                              coupon.is_active ? "Coupon disabled" : "Coupon enabled"
-                            ),
-                        }
-                      )
-                    }
-                  >
-                    {coupon.is_active ? "Disable" : "Enable"}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={`Delete ${coupon.code}`}
-                    disabled={deleteCoupon.isPending}
-                    onClick={() =>
-                      deleteCoupon.mutate(coupon.id, {
-                        onSuccess: () => toast.success("Coupon deleted"),
-                      })
-                    }
-                  >
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
-                </div>
+                <CmsItemActions
+                  title={coupon.code}
+                  isActive={coupon.is_active}
+                  isUpdating={toggleCoupon.isPending}
+                  isDeleting={deleteCoupon.isPending}
+                  onEdit={() => openEdit(coupon)}
+                  onToggleActive={() =>
+                    toggleCoupon.mutate(
+                      { id: coupon.id, is_active: !coupon.is_active },
+                      {
+                        onSuccess: () =>
+                          toast.success(
+                            coupon.is_active ? "Coupon disabled" : "Coupon enabled"
+                          ),
+                      }
+                    )
+                  }
+                  onDelete={() =>
+                    deleteCoupon.mutate(coupon.id, {
+                      onSuccess: () => toast.success("Coupon deleted"),
+                    })
+                  }
+                />
               </CardContent>
             </Card>
           ))
         )}
+
+        <PaginationBar
+          page={safePage}
+          totalCount={coupons.length}
+          pageSize={COUPON_PAGE_SIZE}
+          onPageChange={setPage}
+        />
       </CardContent>
     </Card>
   );

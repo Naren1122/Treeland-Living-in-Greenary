@@ -4,7 +4,39 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { ProductList } from "@/features/catalog/types";
 import type { Order } from "@/features/orders/useOrders";
+import type { Banner, Lookbook } from "@/features/storefront/useStorefront";
 import { apiFetch } from "@/lib/api-client";
+import type { components } from "@/types/api";
+
+export interface AdminBannerInput {
+  title: string;
+  subtitle?: string;
+  image?: File | null;
+  image_url?: string;
+  cta_text?: string;
+  cta_link?: string;
+  category?: string | null;
+  discount_percent?: string;
+  ends_at?: string | null;
+  display_order?: number;
+  is_active: boolean;
+}
+
+export interface AdminLookbookInput {
+  title: string;
+  subtitle?: string;
+  image?: File | null;
+  before_image?: File | null;
+  image_url?: string;
+  before_image_url?: string;
+  display_order?: number;
+  is_active: boolean;
+}
+
+export type AdminLookbookPinInput = Omit<
+  components["schemas"]["AdminLookbookPinWrite"],
+  "id"
+>;
 
 export interface AdminProduct extends ProductList {
   category: string;
@@ -112,6 +144,11 @@ export function useAdminProducts({
   });
 }
 
+function invalidateProductQueries(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
+  queryClient.invalidateQueries({ queryKey: ["catalog"] });
+}
+
 export function useCreateAdminProduct() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -120,10 +157,7 @@ export function useCreateAdminProduct() {
         method: "POST",
         body: buildProductFormData(payload),
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
-      queryClient.invalidateQueries({ queryKey: ["catalog"] });
-    },
+    onSuccess: () => invalidateProductQueries(queryClient),
   });
 }
 
@@ -141,10 +175,7 @@ export function useUpdateAdminProduct() {
         method: "PATCH",
         body: buildProductFormData(payload),
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
-      queryClient.invalidateQueries({ queryKey: ["catalog"] });
-    },
+    onSuccess: () => invalidateProductQueries(queryClient),
   });
 }
 
@@ -156,10 +187,7 @@ export function useToggleProductActive() {
         method: "PATCH",
         body: JSON.stringify({ is_active }),
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
-      queryClient.invalidateQueries({ queryKey: ["catalog"] });
-    },
+    onSuccess: () => invalidateProductQueries(queryClient),
   });
 }
 
@@ -168,10 +196,7 @@ export function useDeleteAdminProduct() {
   return useMutation({
     mutationFn: (slug: string) =>
       apiFetch<void>(`/admin/products/${slug}/`, { method: "DELETE" }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
-      queryClient.invalidateQueries({ queryKey: ["catalog"] });
-    },
+    onSuccess: () => invalidateProductQueries(queryClient),
   });
 }
 
@@ -268,8 +293,199 @@ export function useUpdateAdminOrderStatus() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
       queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.invalidateQueries({ queryKey: ["catalog"] });
-      queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
+      invalidateProductQueries(queryClient);
+    },
+  });
+}
+
+function invalidateStorefrontQueries(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: ["admin", "storefront"] });
+  queryClient.invalidateQueries({ queryKey: ["storefront", "home"] });
+  queryClient.invalidateQueries({ queryKey: ["admin", "coupons"] });
+}
+
+export function useAdminBanners() {
+  return useQuery({
+    queryKey: ["admin", "storefront", "banners"],
+    queryFn: () =>
+      apiFetch<{ count: number; results: Banner[] }>("/storefront/admin/banners/"),
+  });
+}
+
+function buildCmsFormData(
+  payload: Record<string, string | number | boolean | File | null | undefined>
+): FormData {
+  const formData = new FormData();
+  for (const [key, value] of Object.entries(payload)) {
+    if (value === undefined || value === null) continue;
+    if (value instanceof File) {
+      formData.append(key, value);
+    } else {
+      formData.append(key, String(value));
+    }
+  }
+  return formData;
+}
+
+export function useCreateAdminBanner() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: AdminBannerInput) =>
+      apiFetch<Banner>("/storefront/admin/banners/", {
+        method: "POST",
+        body: buildCmsFormData({ ...payload }),
+      }),
+    onSuccess: () => invalidateStorefrontQueries(queryClient),
+  });
+}
+
+export function useUpdateAdminBanner() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<AdminBannerInput> }) =>
+      apiFetch<Banner>(`/storefront/admin/banners/${id}/`, {
+        method: "PATCH",
+        body: buildCmsFormData({ ...data }),
+      }),
+    onSuccess: () => invalidateStorefrontQueries(queryClient),
+  });
+}
+
+export function useDeleteAdminBanner() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch<void>(`/storefront/admin/banners/${id}/`, { method: "DELETE" }),
+    onSuccess: () => invalidateStorefrontQueries(queryClient),
+  });
+}
+
+export function useAdminLookbooks() {
+  return useQuery({
+    queryKey: ["admin", "storefront", "lookbooks"],
+    queryFn: () =>
+      apiFetch<{ count: number; results: Lookbook[] }>("/storefront/admin/lookbooks/"),
+  });
+}
+
+export function useCreateAdminLookbook() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: AdminLookbookInput) =>
+      apiFetch<Lookbook>("/storefront/admin/lookbooks/", {
+        method: "POST",
+        body: buildCmsFormData({ ...payload }),
+      }),
+    onSuccess: () => invalidateStorefrontQueries(queryClient),
+  });
+}
+
+export function useUpdateAdminLookbook() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<AdminLookbookInput> }) =>
+      apiFetch<Lookbook>(`/storefront/admin/lookbooks/${id}/`, {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      }),
+    onSuccess: () => invalidateStorefrontQueries(queryClient),
+  });
+}
+
+export function useDeleteAdminLookbook() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch<void>(`/storefront/admin/lookbooks/${id}/`, { method: "DELETE" }),
+    onSuccess: () => invalidateStorefrontQueries(queryClient),
+  });
+}
+
+export function useCreateAdminLookbookPin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: AdminLookbookPinInput) =>
+      apiFetch<components["schemas"]["AdminLookbookPinWrite"]>(
+        "/storefront/admin/pins/",
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        }
+      ),
+    onSuccess: () => invalidateStorefrontQueries(queryClient),
+  });
+}
+
+export function useDeleteAdminLookbookPin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch<void>(`/storefront/admin/pins/${id}/`, { method: "DELETE" }),
+    onSuccess: () => invalidateStorefrontQueries(queryClient),
+  });
+}
+
+export function useUpdateAdminLookbookPin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: Partial<AdminLookbookPinInput>;
+    }) =>
+      apiFetch<components["schemas"]["AdminLookbookPinWrite"]>(
+        `/storefront/admin/pins/${id}/`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(data),
+        }
+      ),
+    onSuccess: () => invalidateStorefrontQueries(queryClient),
+  });
+}
+
+export function useUpdateAdminCoupon() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: Partial<AdminCreateCouponInput>;
+    }) =>
+      apiFetch<AdminCoupon>(`/admin/coupons/${id}/`, {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "coupons"] });
+    },
+  });
+}
+
+export function useDeleteAdminOrder() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (orderId: string) =>
+      apiFetch<void>(`/admin/orders/${orderId}/`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+}
+
+export function useDeleteAllAdminOrders() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<void>("/admin/orders/clear/", { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
     },
   });
 }

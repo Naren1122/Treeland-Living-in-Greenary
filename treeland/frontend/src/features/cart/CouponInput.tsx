@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ApiError } from "@/lib/api-client";
+import { getApiErrorMessage } from "@/lib/api-client";
 
 import { useApplyCoupon, useRemoveCoupon } from "./useCart";
 
@@ -29,14 +29,7 @@ export function CouponInput({ appliedCode }: CouponInputProps) {
         setCode("");
       },
       onError: (err) => {
-        const msg =
-          err instanceof ApiError &&
-          err.data &&
-          typeof err.data === "object" &&
-          "code" in err.data
-            ? String((err.data as { code: unknown }).code)
-            : "Invalid or expired coupon code.";
-        toast.error(msg);
+        toast.error(getApiErrorMessage(err, "Invalid or expired coupon code.", "code"));
       },
     });
   };

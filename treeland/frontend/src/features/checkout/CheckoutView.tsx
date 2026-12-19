@@ -1,8 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Truck } from "lucide-react";
+import { CheckCircle2, Tag, Truck, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -18,10 +20,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { Address } from "@/features/auth/types";
 import { useAddresses, useMe } from "@/features/auth/useAuth";
+import { CouponInput } from "@/features/cart/CouponInput";
 import { useCart } from "@/features/cart/useCart";
-import { type Order, useCheckout } from "@/features/orders/useOrders";
-import { ApiError } from "@/lib/api-client";
+import { useProduct } from "@/features/catalog/useProducts";
+import { SubscribedCouponBanner } from "@/features/notifications/SubscribedCouponBanner";
+import { type Order, useCheckout, usePreviewCoupon } from "@/features/orders/useOrders";
+import { useSalePrice } from "@/features/storefront/useStorefront";
+import { getApiErrorMessage } from "@/lib/api-client";
+import { useRequireAuth } from "@/lib/useRequireAuth";
+
+import { SavedAddressSelector } from "./SavedAddressSelector";
 
 const checkoutSchema = z.object({
   email: z.string().email("Valid email is required"),
@@ -38,11 +48,91 @@ const checkoutSchema = z.object({
 type CheckoutValues = z.infer<typeof checkoutSchema>;
 
 export function CheckoutView() {
+  const isAuthReady = useRequireAuth("Please sign in to complete checkout");
+  const searchParams = useSearchParams();
+  const buyNowSlug = searchParams.get("slug") ?? "";
+  const buyNowVariantId = searchParams.get("variant") ?? "";
+  const buyNowQty = Math.max(1, Number(searchParams.get("qty") ?? "1") || 1);
+  const isBuyNow = Boolean(buyNowSlug && buyNowVariantId);
+
   const { data: cart, isPending: cartLoading } = useCart();
+  const { data: buyNowProduct, isPending: productLoading } = useProduct(
+    isBuyNow ? buyNowSlug : ""
+  );
   const { data: me } = useMe();
   const { data: addresses } = useAddresses();
   const checkout = useCheckout();
+  const previewCoupon = usePreviewCoupon();
+
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedBuyNowCoupon, setAppliedBuyNowCoupon] = useState<{
+    code: string;
+    subtotal: number;
+    discount: number;
+    total: number;
+  } | null>(null);
+
+  const buyNowVariant = isBuyNow
+    ? buyNowProduct?.variants.find((v) => v.id === buyNowVariantId)
+    : undefined;
+
+  const { finalPrice: buyNowSalePriceStr } = useSalePrice(
+    buyNowVariant?.price,
+    buyNowVariant?.compare_at_price,
+    buyNowProduct?.category_slug
+  );
+  const buyNowUnitPrice = buyNowSalePriceStr
+    ? parseFloat(buyNowSalePriceStr.replace("$", ""))
+    : Number(buyNowVariant?.price ?? 0);
+
+  const buyNowImage =
+    buyNowProduct?.media.find(
+      (m) => m.media_type === "image" && m.variant === buyNowVariant?.id
+    )?.url ??
+    buyNowProduct?.media.find((m) => m.media_type === "image")?.url ??
+    "";
+
+  const baseBuyNowSubtotal = buyNowUnitPrice * buyNowQty;
+
+  const summary = isBuyNow
+    ? buyNowProduct && buyNowVariant
+      ? {
+          items: [
+            {
+              id: buyNowVariant.id,
+              product_title: buyNowProduct.title,
+              pot_color: buyNowVariant.pot_color,
+              size: buyNowVariant.size,
+              quantity: buyNowQty,
+              line_total: baseBuyNowSubtotal,
+              image_url: buyNowImage,
+            },
+          ],
+          subtotal: appliedBuyNowCoupon?.subtotal ?? baseBuyNowSubtotal,
+          discount: appliedBuyNowCoupon?.discount ?? 0,
+          coupon_code: appliedBuyNowCoupon?.code ?? "",
+          total: appliedBuyNowCoupon?.total ?? baseBuyNowSubtotal,
+        }
+      : null
+    : cart && cart.items.length > 0
+      ? {
+          items: cart.items.map((item) => ({
+            id: item.id,
+            product_title: item.product_title,
+            pot_color: item.pot_color,
+            size: item.size,
+            quantity: item.quantity,
+            line_total: Number(item.line_total),
+            image_url: item.image_url,
+          })),
+          subtotal: Number(cart.subtotal),
+          discount: Number(cart.discount),
+          coupon_code: cart.coupon_code ?? "",
+          total: Number(cart.total),
+        }
+      : null;
 
   const {
     register,
@@ -64,33 +154,81 @@ export function CheckoutView() {
     },
   });
 
-  useEffect(() => {
-    const defaultAddr =
-      addresses?.results.find((a) => a.is_default) ?? addresses?.results[0];
-    if (!me && !defaultAddr) return;
-
+  const applyAddressToForm = (addr: Address) => {
+    setSelectedAddressId(addr.id);
     reset((prev) => ({
       ...prev,
       email: prev.email || me?.email || "",
-      shipping_full_name: prev.shipping_full_name || defaultAddr?.full_name || "",
-      shipping_phone: prev.shipping_phone || defaultAddr?.phone || "",
-      shipping_street_line_1:
-        prev.shipping_street_line_1 || defaultAddr?.street_line_1 || "",
-      shipping_street_line_2:
-        prev.shipping_street_line_2 || defaultAddr?.street_line_2 || "",
-      shipping_city: prev.shipping_city || defaultAddr?.city || "",
-      shipping_state: prev.shipping_state || defaultAddr?.state || "",
-      shipping_postal_code:
-        prev.shipping_postal_code || defaultAddr?.postal_code || "",
-      shipping_country: prev.shipping_country || defaultAddr?.country || "Nepal",
+      shipping_full_name: addr.full_name,
+      shipping_phone: addr.phone,
+      shipping_street_line_1: addr.street_line_1,
+      shipping_street_line_2: addr.street_line_2 ?? "",
+      shipping_city: addr.city,
+      shipping_state: addr.state,
+      shipping_postal_code: addr.postal_code,
+      shipping_country: addr.country,
     }));
-  }, [me, addresses, reset]);
+  };
+
+  const defaultAddress =
+    addresses?.results.find((a) => a.is_default) ?? addresses?.results[0];
+  const activeAddressId = selectedAddressId ?? defaultAddress?.id ?? null;
+
+  useEffect(() => {
+    if (!me && !defaultAddress) return;
+
+    reset((prev) => ({
+      email: prev.email || me?.email || "",
+      shipping_full_name:
+        prev.shipping_full_name ||
+        defaultAddress?.full_name ||
+        `${me?.first_name ?? ""} ${me?.last_name ?? ""}`.trim(),
+      shipping_phone: prev.shipping_phone || defaultAddress?.phone || "",
+      shipping_street_line_1:
+        prev.shipping_street_line_1 || defaultAddress?.street_line_1 || "",
+      shipping_street_line_2:
+        prev.shipping_street_line_2 || defaultAddress?.street_line_2 || "",
+      shipping_city: prev.shipping_city || defaultAddress?.city || "",
+      shipping_state: prev.shipping_state || defaultAddress?.state || "",
+      shipping_postal_code:
+        prev.shipping_postal_code || defaultAddress?.postal_code || "",
+      shipping_country: prev.shipping_country || defaultAddress?.country || "Nepal",
+    }));
+  }, [me, defaultAddress, reset]);
+
+  const handleApplyBuyNowCoupon = (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = couponInput.trim().toUpperCase();
+    if (!code || !buyNowVariantId) return;
+
+    previewCoupon.mutate(
+      { code, variant_id: buyNowVariantId, quantity: buyNowQty },
+      {
+        onSuccess: (res) => {
+          setAppliedBuyNowCoupon({
+            code: res.code,
+            subtotal: Number(res.subtotal),
+            discount: Number(res.discount),
+            total: Number(res.total),
+          });
+          setCouponInput("");
+          toast.success(`Coupon ${res.code} applied!`);
+        },
+        onError: (err) => {
+          toast.error(getApiErrorMessage(err, "Invalid coupon code.", "code"));
+        },
+      }
+    );
+  };
 
   const onSubmit = (values: CheckoutValues) => {
     checkout.mutate(
       {
         ...values,
         shipping_street_line_2: values.shipping_street_line_2 ?? "",
+        quantity: isBuyNow ? buyNowQty : 1,
+        coupon_code: isBuyNow && appliedBuyNowCoupon ? appliedBuyNowCoupon.code : "",
+        ...(isBuyNow ? { variant_id: buyNowVariantId } : {}),
       },
       {
         onSuccess: (order) => {
@@ -98,12 +236,7 @@ export function CheckoutView() {
           setConfirmedOrder(order);
         },
         onError: (err) => {
-          const data = err instanceof ApiError ? err.data : null;
-          const firstMsg =
-            data && typeof data === "object"
-              ? String(Object.values(data as Record<string, unknown>)[0])
-              : "Could not complete checkout.";
-          toast.error(firstMsg);
+          toast.error(getApiErrorMessage(err, "Could not complete checkout."));
         },
       }
     );
@@ -111,24 +244,28 @@ export function CheckoutView() {
 
   if (confirmedOrder) {
     return (
-      <PageContainer size="narrow" className="space-y-6">
-        <Card className="mx-auto max-w-xl">
+      <PageContainer size="narrow" className="space-y-6 py-8">
+        <Card className="mx-auto max-w-xl rounded-2xl shadow-sm">
           <CardHeader className="text-center">
             <CheckCircle2 className="mx-auto mb-2 h-10 w-10 text-primary" />
-            <CardTitle className="font-serif text-3xl text-primary">
+            <CardTitle className="font-serif text-3xl font-bold text-foreground">
               Order Confirmed!
             </CardTitle>
             <p className="text-sm text-muted-foreground">
-              Order <span className="font-mono font-semibold">{confirmedOrder.order_number}</span> ·{" "}
-              Cash on Delivery
+              Order{" "}
+              <span className="font-mono font-semibold text-foreground">
+                {confirmedOrder.order_number}
+              </span>{" "}
+              · Cash on Delivery
             </p>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
-            <div className="space-y-2 rounded-md border bg-muted/30 p-3">
+            <div className="space-y-2 rounded-xl border bg-muted/30 p-3.5">
               {confirmedOrder.items.map((item) => (
                 <div key={item.id} className="flex justify-between gap-2">
                   <span className="truncate">
-                    {item.product_title} ({item.pot_color} · {item.size}) × {item.quantity}
+                    {item.product_title} ({item.pot_color} · {item.size}) ×{" "}
+                    {item.quantity}
                   </span>
                   <span className="font-medium">${item.line_total}</span>
                 </div>
@@ -146,14 +283,14 @@ export function CheckoutView() {
                   <span>-${confirmedOrder.discount}</span>
                 </div>
               )}
-              <div className="flex justify-between text-base font-semibold">
+              <div className="flex justify-between text-base font-bold text-foreground">
                 <span>Total (Pay on Delivery)</span>
                 <span>${confirmedOrder.total}</span>
               </div>
             </div>
             <div className="flex flex-col gap-2 pt-2 sm:flex-row">
               <Button
-                className="flex-1"
+                className="flex-1 rounded-full"
                 nativeButton={false}
                 render={<Link href="/collections/all" />}
               >
@@ -162,7 +299,7 @@ export function CheckoutView() {
               {me && (
                 <Button
                   variant="outline"
-                  className="flex-1"
+                  className="flex-1 rounded-full"
                   nativeButton={false}
                   render={<Link href="/account" />}
                 >
@@ -176,26 +313,36 @@ export function CheckoutView() {
     );
   }
 
-  if (cartLoading) {
+  const isSummaryLoading = !isAuthReady || (isBuyNow ? productLoading : cartLoading);
+
+  if (isSummaryLoading) {
     return (
-      <PageContainer size="narrow" className="space-y-6">
+      <PageContainer size="narrow" className="space-y-6 py-8">
         <Skeleton className="h-16 w-full rounded-lg" />
-        <div className="grid gap-6 md:grid-cols-[1fr_360px]">
-          <Skeleton className="h-96 rounded-lg" />
-          <Skeleton className="h-64 rounded-lg" />
+        <div className="grid gap-6 lg:grid-cols-12">
+          <Skeleton className="h-96 rounded-lg lg:col-span-7" />
+          <Skeleton className="h-64 rounded-lg lg:col-span-5" />
         </div>
       </PageContainer>
     );
   }
 
-  if (!cart || cart.items.length === 0) {
+  if (!summary) {
     return (
       <PageContainer size="centered">
         <EmptyState
-          title="Your cart is empty"
-          description="Add some plants to your cart before checking out."
+          title={isBuyNow ? "Product unavailable" : "Your cart is empty"}
+          description={
+            isBuyNow
+              ? "The selected item could not be found."
+              : "Add some plants to your cart before checking out."
+          }
           action={
-            <Button variant="outline" nativeButton={false} render={<Link href="/collections/all" />}>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href="/collections/all" />}
+            >
               Browse Plants
             </Button>
           }
@@ -205,117 +352,131 @@ export function CheckoutView() {
   }
 
   return (
-    <PageContainer size="narrow" className="space-y-6">
+    <PageContainer size="narrow" className="space-y-6 py-6 sm:py-8">
       <PageHeader
         title="Checkout"
         description="Complete your shipping details for Cash on Delivery."
       />
 
-      <div className="grid gap-6 md:grid-cols-[1fr_360px]">
-        <Card>
+      <div className="grid items-start gap-6 lg:grid-cols-12">
+        <Card className="rounded-2xl shadow-xs lg:col-span-7">
           <CardHeader>
-            <CardTitle className="font-serif text-2xl">Shipping Details</CardTitle>
+            <CardTitle className="font-serif text-2xl font-bold text-foreground">
+              Shipping Details
+            </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-5">
+            <SavedAddressSelector
+              addresses={addresses?.results ?? []}
+              selectedId={activeAddressId}
+              onSelect={applyAddressToForm}
+            />
+
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="email">Email</Label>
-                  <Input id="email" type="email" {...register("email")} />
-                  {errors.email && (
-                    <p className="text-xs text-destructive">{errors.email.message}</p>
-                  )}
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="shipping_phone">Phone</Label>
-                  <Input id="shipping_phone" {...register("shipping_phone")} />
-                  {errors.shipping_phone && (
-                    <p className="text-xs text-destructive">
-                      {errors.shipping_phone.message}
-                    </p>
-                  )}
-                </div>
-              </div>
+              {(addresses?.results.length ?? 0) === 0 && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="email">Email</Label>
+                      <Input id="email" type="email" {...register("email")} />
+                      {errors.email && (
+                        <p className="text-xs text-destructive">{errors.email.message}</p>
+                      )}
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="shipping_phone">Phone</Label>
+                      <Input id="shipping_phone" {...register("shipping_phone")} />
+                      {errors.shipping_phone && (
+                        <p className="text-xs text-destructive">
+                          {errors.shipping_phone.message}
+                        </p>
+                      )}
+                    </div>
+                  </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="shipping_full_name">Full Name</Label>
-                <Input id="shipping_full_name" {...register("shipping_full_name")} />
-                {errors.shipping_full_name && (
-                  <p className="text-xs text-destructive">
-                    {errors.shipping_full_name.message}
-                  </p>
-                )}
-              </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="shipping_full_name">Full Name</Label>
+                    <Input id="shipping_full_name" {...register("shipping_full_name")} />
+                    {errors.shipping_full_name && (
+                      <p className="text-xs text-destructive">
+                        {errors.shipping_full_name.message}
+                      </p>
+                    )}
+                  </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="shipping_street_line_1">Street Address</Label>
-                <Input
-                  id="shipping_street_line_1"
-                  {...register("shipping_street_line_1")}
-                />
-                {errors.shipping_street_line_1 && (
-                  <p className="text-xs text-destructive">
-                    {errors.shipping_street_line_1.message}
-                  </p>
-                )}
-              </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="shipping_street_line_1">Street Address</Label>
+                    <Input
+                      id="shipping_street_line_1"
+                      {...register("shipping_street_line_1")}
+                    />
+                    {errors.shipping_street_line_1 && (
+                      <p className="text-xs text-destructive">
+                        {errors.shipping_street_line_1.message}
+                      </p>
+                    )}
+                  </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="shipping_street_line_2">Apartment / Landmark (Optional)</Label>
-                <Input
-                  id="shipping_street_line_2"
-                  {...register("shipping_street_line_2")}
-                />
-              </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="shipping_street_line_2">
+                      Apartment / Landmark (Optional)
+                    </Label>
+                    <Input
+                      id="shipping_street_line_2"
+                      {...register("shipping_street_line_2")}
+                    />
+                  </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="shipping_city">City</Label>
-                  <Input id="shipping_city" {...register("shipping_city")} />
-                  {errors.shipping_city && (
-                    <p className="text-xs text-destructive">
-                      {errors.shipping_city.message}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="shipping_state">State / Province</Label>
-                  <Input id="shipping_state" {...register("shipping_state")} />
-                  {errors.shipping_state && (
-                    <p className="text-xs text-destructive">
-                      {errors.shipping_state.message}
-                    </p>
-                  )}
-                </div>
-              </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="shipping_city">City</Label>
+                      <Input id="shipping_city" {...register("shipping_city")} />
+                      {errors.shipping_city && (
+                        <p className="text-xs text-destructive">
+                          {errors.shipping_city.message}
+                        </p>
+                      )}
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="shipping_state">State / Province</Label>
+                      <Input id="shipping_state" {...register("shipping_state")} />
+                      {errors.shipping_state && (
+                        <p className="text-xs text-destructive">
+                          {errors.shipping_state.message}
+                        </p>
+                      )}
+                    </div>
+                  </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="shipping_postal_code">Postal Code</Label>
-                  <Input
-                    id="shipping_postal_code"
-                    {...register("shipping_postal_code")}
-                  />
-                  {errors.shipping_postal_code && (
-                    <p className="text-xs text-destructive">
-                      {errors.shipping_postal_code.message}
-                    </p>
-                  )}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="shipping_postal_code">Postal Code</Label>
+                      <Input
+                        id="shipping_postal_code"
+                        {...register("shipping_postal_code")}
+                      />
+                      {errors.shipping_postal_code && (
+                        <p className="text-xs text-destructive">
+                          {errors.shipping_postal_code.message}
+                        </p>
+                      )}
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="shipping_country">Country</Label>
+                      <Input id="shipping_country" {...register("shipping_country")} />
+                      {errors.shipping_country && (
+                        <p className="text-xs text-destructive">
+                          {errors.shipping_country.message}
+                        </p>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="shipping_country">Country</Label>
-                  <Input id="shipping_country" {...register("shipping_country")} />
-                  {errors.shipping_country && (
-                    <p className="text-xs text-destructive">
-                      {errors.shipping_country.message}
-                    </p>
-                  )}
-                </div>
-              </div>
+              )}
 
               <Separator />
 
-              <div className="flex items-center justify-between rounded-md border bg-muted/40 p-3 text-sm">
+              <div className="flex items-center justify-between rounded-xl border bg-muted/40 p-3 text-sm">
                 <div className="flex items-center gap-2 font-medium">
                   <Truck className="h-4 w-4 text-primary" />
                   Payment Method
@@ -323,50 +484,117 @@ export function CheckoutView() {
                 <Badge variant="secondary">Cash on Delivery</Badge>
               </div>
 
-              <Button type="submit" className="w-full" disabled={checkout.isPending}>
+              <Button
+                type="submit"
+                size="lg"
+                className="w-full rounded-full"
+                disabled={checkout.isPending}
+              >
                 {checkout.isPending
                   ? "Placing Order..."
-                  : `Place Order ($${Number(cart.total).toFixed(2)})`}
+                  : `Place Order ($${summary.total.toFixed(2)})`}
               </Button>
             </form>
           </CardContent>
         </Card>
 
-        <Card className="h-fit">
+        <Card className="h-fit rounded-2xl shadow-xs lg:sticky lg:top-24 lg:col-span-5">
           <CardHeader>
-            <CardTitle className="font-serif text-2xl">Order Summary</CardTitle>
+            <CardTitle className="font-serif text-2xl font-bold text-foreground">
+              {isBuyNow ? "Express Order Summary" : "Order Summary"}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
-            <div className="space-y-2.5">
-              {cart.items.map((item) => (
-                <div key={item.id} className="flex justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{item.product_title}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {item.pot_color} · {item.size} × {item.quantity}
-                    </p>
+            <div className="space-y-3">
+              {summary.items.map((item) => (
+                <div key={item.id} className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    {item.image_url && (
+                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border bg-muted">
+                        <Image
+                          src={item.image_url}
+                          alt={item.product_title}
+                          fill
+                          sizes="48px"
+                          className="object-cover"
+                        />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-foreground">
+                        {item.product_title}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {item.pot_color} · {item.size} × {item.quantity}
+                      </p>
+                    </div>
                   </div>
-                  <span className="shrink-0 font-medium">
-                    ${Number(item.line_total).toFixed(2)}
+                  <span className="shrink-0 font-semibold text-foreground">
+                    ${item.line_total.toFixed(2)}
                   </span>
                 </div>
               ))}
             </div>
+
             <Separator />
+
+            {!summary.coupon_code && <SubscribedCouponBanner />}
+
+            {isBuyNow ? (
+              appliedBuyNowCoupon ? (
+                <div className="flex items-center justify-between rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs">
+                  <span className="flex items-center gap-1.5 font-medium text-primary">
+                    <Tag className="h-3.5 w-3.5" />
+                    {appliedBuyNowCoupon.code} applied
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label="Remove coupon"
+                    onClick={() => setAppliedBuyNowCoupon(null)}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              ) : (
+                <form onSubmit={handleApplyBuyNowCoupon} className="flex gap-2">
+                  <Input
+                    placeholder="Promo code (e.g. WELCOME10)"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value)}
+                    className="h-9 text-xs"
+                  />
+                  <Button
+                    type="submit"
+                    variant="outline"
+                    size="sm"
+                    disabled={previewCoupon.isPending || !couponInput.trim()}
+                  >
+                    {previewCoupon.isPending ? "Applying..." : "Apply"}
+                  </Button>
+                </form>
+              )
+            ) : (
+              <CouponInput appliedCode={summary.coupon_code || null} />
+            )}
+
+            <Separator />
+
             <div className="space-y-1.5">
               <div className="flex justify-between text-muted-foreground">
                 <span>Subtotal</span>
-                <span>${Number(cart.subtotal).toFixed(2)}</span>
+                <span>${summary.subtotal.toFixed(2)}</span>
               </div>
-              {Number(cart.discount) > 0 && (
-                <div className="flex justify-between text-primary">
-                  <span>Discount ({cart.coupon_code})</span>
-                  <span>-${Number(cart.discount).toFixed(2)}</span>
+              {summary.discount > 0 && (
+                <div className="flex justify-between font-medium text-primary">
+                  <span>Discount ({summary.coupon_code})</span>
+                  <span>-${summary.discount.toFixed(2)}</span>
                 </div>
               )}
-              <div className="flex justify-between text-base font-semibold">
+              <div className="flex justify-between pt-1 text-base font-bold text-foreground">
                 <span>Total</span>
-                <span>${Number(cart.total).toFixed(2)}</span>
+                <span>${summary.total.toFixed(2)}</span>
               </div>
             </div>
           </CardContent>

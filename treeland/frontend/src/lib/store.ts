@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+export type SupportedCurrency = "USD";
+
 interface AppState {
   _hasHydrated: boolean;
   setHasHydrated: (hydrated: boolean) => void;
@@ -12,8 +14,11 @@ interface AppState {
   setCartDrawerOpen: (open: boolean) => void;
   cartToken: string | null;
   setCartToken: (token: string | null) => void;
-  currency: "USD" | "EUR" | "GBP";
-  setCurrency: (currency: "USD" | "EUR" | "GBP") => void;
+  currency: SupportedCurrency;
+  setCurrency: (currency: SupportedCurrency) => void;
+  subscribedCouponCode: string | null;
+  subscribedEmail: string | null;
+  setSubscribedCoupon: (code: string | null, email?: string | null) => void;
 }
 
 
@@ -33,6 +38,10 @@ export const useAppStore = create<AppState>()(
       setCartToken: (token) => set({ cartToken: token }),
       currency: "USD",
       setCurrency: (currency) => set({ currency }),
+      subscribedCouponCode: null,
+      subscribedEmail: null,
+      setSubscribedCoupon: (code, email = null) =>
+        set({ subscribedCouponCode: code, subscribedEmail: email }),
     }),
     {
       name: "treeland-store",
@@ -41,9 +50,14 @@ export const useAppStore = create<AppState>()(
         refreshToken: state.refreshToken,
         cartToken: state.cartToken,
         currency: state.currency,
+        subscribedCouponCode: state.subscribedCouponCode,
+        subscribedEmail: state.subscribedEmail,
       }),
       onRehydrateStorage: () => (state) => {
-        state?.setHasHydrated(true);
+        if (state) {
+          state.setCurrency("USD");
+          state.setHasHydrated(true);
+        }
       },
     }
   )

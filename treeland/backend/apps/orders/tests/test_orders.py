@@ -50,7 +50,10 @@ def _shipping_payload(email="buyer@treeland.test"):
 
 @pytest.mark.django_db
 def test_cod_checkout_deducts_stock_and_enforces_single_coupon_use(api_client, sample_variant):
+    from apps.notifications.models import NewsletterSubscriber
+
     user = User.objects.create_user(email="buyer@treeland.test", password="Password123!")
+    NewsletterSubscriber.objects.create(email="buyer@treeland.test")
     Coupon.objects.create(
         code="WELCOME10",
         discount_type=Coupon.DiscountType.PERCENT,
@@ -202,3 +205,42 @@ def test_customer_cancel_restores_stock_and_admin_delivers(api_client, sample_va
     deliver_res = api_client.patch(admin_detail, {"status": "delivered"}, format="json")
     assert deliver_res.status_code == 200
     assert deliver_res.json()["status"] == "delivered"
+
+
+@pytest.mark.django_db
+def test_buy_now_checkout_does_not_clear_cart(api_client, sample_variant):
+    user = User.objects.create_user(email="buynow@treeland.test", password="Password123!")
+    api_client.force_authenticate(user=user)
+
+    # Put 1 unit in regular cart
+    api_client.post(
+        reverse("cart-item-create"),
+        {"variant_id": str(sample_variant.id), "quantity": 1},
+        format="json",
+    )
+
+    # Buy Now 1 unit directly without touching cart
+    payload = _shipping_payload(user.email)
+    payload["variant_id"] = str(sample_variant.id)
+    payload["quantity"] = 1
+    res = api_client.post(reverse("checkout"), payload, format="json")
+    assert res.status_code == 201
+    assert len(res.json()["items"]) == 1
+    assert res.json()["items"][0]["quantity"] == 1
+
+    sample_variant.refresh_from_db()
+    assert sample_variant.stock_qty == 2
+
+    # Regular cart still has its 1 item untouched
+    cart_res = api_client.get(reverse("cart-detail"))
+    assert cart_res.status_code == 200
+    assert len(cart_res.json()["items"]) == 1
+
+
+@pytest.mark.django_db
+def test_guest_checkout_rejected(api_client, sample_variant):
+    payload = _shipping_payload("guest@treeland.test")
+    payload["variant_id"] = str(sample_variant.id)
+    payload["quantity"] = 1
+    res = api_client.post(reverse("checkout"), payload, format="json")
+    assert res.status_code == 401

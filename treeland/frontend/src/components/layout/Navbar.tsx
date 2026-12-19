@@ -1,9 +1,10 @@
 "use client";
 
 import { Menu, Search, ShoppingBag } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState,useEffect } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,7 +24,9 @@ import { CartDrawer } from "@/features/cart/CartDrawer";
 import { useCart } from "@/features/cart/useCart";
 import type { CategoryTree } from "@/features/catalog/types";
 import { useCategoryTree, useProducts } from "@/features/catalog/useProducts";
+import { RestockNotificationCenter } from "@/features/notifications/RestockNotificationCenter";
 import { useAppStore } from "@/lib/store";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
 
 export function Navbar() {
   const router = useRouter();
@@ -35,15 +38,8 @@ export function Navbar() {
   const { data: cart } = useCart();
   const logout = useLogout();
   const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search.trim(), 600);
   const [mobileOpen, setMobileOpen] = useState(false);
-
-   useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(search.trim());
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [search]);
 
  const { data: searchResults } = useProducts(
     debouncedSearch.length >= 2 ? { search: debouncedSearch } : {}
@@ -55,14 +51,22 @@ export function Navbar() {
     router.push("/login");
   };
 
-  const renderSearchBox = (onSelect?: () => void) => (
+  const renderSearchBox = (onSelect?: () => void, isDark = false) => (
     <div className="relative w-full">
-      <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <Search
+        className={`pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 ${
+          isDark ? "text-primary-foreground/70" : "text-muted-foreground"
+        }`}
+      />
       <Input
         placeholder="Search plants..."
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        className="pl-8"
+        className={
+          isDark
+            ? "border-white/20 bg-white/10 pl-8 text-primary-foreground placeholder:text-primary-foreground/65 focus-visible:ring-white/40"
+            : "bg-background pl-8"
+        }
       />
       {debouncedSearch.length >= 2 && searchResults && (
         <Card className="absolute right-0 left-0 top-11 z-50 shadow-md">
@@ -91,7 +95,7 @@ export function Navbar() {
   );
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-white/15 bg-secondary text-secondary-foreground">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
         <div className="flex items-center gap-2 sm:gap-6">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -100,7 +104,7 @@ export function Navbar() {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  className="md:hidden"
+                  className="text-primary-foreground hover:bg-white/10 hover:text-primary-foreground md:hidden"
                   aria-label="Open navigation menu"
                 />
               }
@@ -219,17 +223,35 @@ export function Navbar() {
             </SheetContent>
           </Sheet>
 
-          <Link href="/" className="font-serif text-2xl font-semibold text-primary">
-            Treeland
+          <Link href="/" className="flex items-center" aria-label="Treeland Home">
+            <Image
+              src="/logo.webp"
+              alt="Treeland"
+              width={44}
+              height={44}
+              className="h-11 w-11 rounded-md bg-background/95 p-0.5 object-contain"
+            />
           </Link>
 
           <nav className="hidden items-center gap-1 md:flex">
-            <Button variant="ghost" nativeButton={false} render={<Link href="/collections/all" />}>
+            <Button
+              variant="ghost"
+              className="text-primary-foreground hover:bg-white/10 hover:text-primary-foreground"
+              nativeButton={false}
+              render={<Link href="/collections/all" />}
+            >
               Shop All
             </Button>
             {categories?.map((cat) => (
               <Popover key={cat.id}>
-                <PopoverTrigger render={<Button variant="ghost" />}>
+                <PopoverTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      className="text-primary-foreground hover:bg-white/10 hover:text-primary-foreground"
+                    />
+                  }
+                >
                   {cat.name}
                 </PopoverTrigger>
                 <PopoverContent className="w-56 p-3">
@@ -257,18 +279,19 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <div className="hidden w-48 sm:block md:w-64">{renderSearchBox()}</div>
+          <div className="hidden w-48 sm:block md:w-64">{renderSearchBox(undefined, true)}</div>
+          <RestockNotificationCenter />
 
           <Button
             variant="ghost"
             size="icon-sm"
             aria-label="Open cart"
-            className="relative"
+            className="relative text-primary-foreground hover:bg-white/10 hover:text-primary-foreground"
             onClick={() => setCartDrawerOpen(true)}
           >
             <ShoppingBag className="h-5 w-5" />
             {(cart?.item_count ?? 0) > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-accent-foreground">
                 {cart?.item_count}
               </span>
             )}
@@ -278,9 +301,8 @@ export function Navbar() {
             <div className="flex items-center gap-2">
               {me?.is_staff && (
                 <Button
-                  variant="secondary"
                   size="sm"
-                  className="hidden sm:inline-flex"
+                  className="hidden bg-background text-primary hover:bg-background/90 sm:inline-flex"
                   nativeButton={false}
                   render={<Link href="/admin" />}
                 >
@@ -290,6 +312,7 @@ export function Navbar() {
               <Button
                 variant="outline"
                 size="sm"
+                className="border-white/25 bg-transparent text-primary-foreground hover:bg-white/10 hover:text-primary-foreground"
                 nativeButton={false}
                 render={<Link href="/account" />}
               >
@@ -298,7 +321,7 @@ export function Navbar() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="hidden sm:inline-flex"
+                className="hidden text-primary-foreground hover:bg-white/10 hover:text-primary-foreground sm:inline-flex"
                 onClick={handleSignOut}
               >
                 Sign Out
@@ -308,6 +331,7 @@ export function Navbar() {
             <Button
               variant="outline"
               size="sm"
+              className="border-white/25 bg-transparent text-primary-foreground hover:bg-white/10 hover:text-primary-foreground"
               nativeButton={false}
               render={<Link href="/login" />}
             >

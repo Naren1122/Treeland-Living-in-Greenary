@@ -7,6 +7,7 @@ from rest_framework.exceptions import ValidationError
 
 from apps.catalog.models import ProductVariant
 from apps.promotions.services import validate_and_calculate_discount
+from apps.storefront.services import get_active_sale_banners, get_effective_variant_price
 
 from .models import Cart, CartItem
 
@@ -39,14 +40,24 @@ def get_or_create_cart(user, raw_session_token: str | None) -> tuple[Cart, uuid.
 
 def calculate_cart_totals(cart: Cart) -> dict[str, Decimal]:
     """Compute subtotal, discount, and total server-side."""
+    cart_items = list(cart.items.select_related("variant__product__category").all())
+    active_banners = get_active_sale_banners()
     subtotal = sum(
-        (item.variant.price * item.quantity for item in cart.items.all()),
+        (
+            get_effective_variant_price(item.variant, active_banners) * item.quantity
+            for item in cart_items
+        ),
         Decimal("0.00"),
     )
     discount = Decimal("0.00")
     if cart.coupon and subtotal > Decimal("0.00"):
-        try: #_ ley coupon object ignore garxa and discount matra chahincha.
-            _, discount = validate_and_calculate_discount(cart.coupon.code, subtotal)
+        try:  # _ ley coupon object ignore garxa and discount matra chahincha.
+            _, discount = validate_and_calculate_discount(
+                cart.coupon.code,
+                subtotal,
+                items=[(item.variant, item.quantity) for item in cart_items],
+                user_email=cart.user.email if cart.user_id else None,
+            )
         except ValidationError:
             cart.coupon = None
             cart.save(update_fields=["coupon"])

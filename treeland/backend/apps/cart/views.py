@@ -99,8 +99,12 @@ class CartCouponView(APIView):
         serializer.is_valid(raise_exception=True)
         cart, _ = get_or_create_cart(request.user, request.headers.get("X-Cart-Token"))
         totals = calculate_cart_totals(cart)
+        cart_items = [(item.variant, item.quantity) for item in cart.items.all()]
         coupon, _ = validate_and_calculate_discount(
-            serializer.validated_data["code"], totals["subtotal"]
+            serializer.validated_data["code"],
+            totals["subtotal"],
+            items=cart_items,
+            user_email=request.user.email if request.user.is_authenticated else None,
         )
         cart.coupon = coupon
         cart.save(update_fields=["coupon", "updated_at"])

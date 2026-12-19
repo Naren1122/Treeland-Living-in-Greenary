@@ -8,13 +8,33 @@ import type { components } from "@/types/api";
 
 export type Order = components["schemas"]["Order"];
 export type OrderItem = components["schemas"]["OrderItem"];
-export type CheckoutInput = components["schemas"]["Checkout"];
+export type CheckoutInput = components["schemas"]["Checkout"] & {
+  variant_id?: string;
+  quantity?: number;
+};
+export type CouponPreviewInput = components["schemas"]["CouponPreview"];
+export type CouponPreviewResponse = components["schemas"]["CouponPreviewResponse"];
+
+export function usePreviewCoupon() {
+  return useMutation({
+    mutationFn: (payload: CouponPreviewInput) =>
+      apiFetch<CouponPreviewResponse>("/promotions/preview/", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+  });
+}
 
 interface PaginatedOrders {
   count: number;
   next: string | null;
   previous: string | null;
   results: Order[];
+}
+
+function invalidateOrderQueries(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: ["orders"] });
+  queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
 }
 
 export function useCheckout() {
@@ -27,8 +47,7 @@ export function useCheckout() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["cart"] });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
+      invalidateOrderQueries(queryClient);
       queryClient.invalidateQueries({ queryKey: ["catalog"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
     },
@@ -61,8 +80,7 @@ export function useCancelOrder() {
     mutationFn: (orderId: string) =>
       apiFetch<Order>(`/orders/${orderId}/cancel/`, { method: "POST" }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
+      invalidateOrderQueries(queryClient);
       queryClient.invalidateQueries({ queryKey: ["catalog"] });
     },
   });
@@ -73,10 +91,7 @@ export function useDeleteOrder() {
   return useMutation({
     mutationFn: (orderId: string) =>
       apiFetch<void>(`/orders/${orderId}/`, { method: "DELETE" }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
-    },
+    onSuccess: () => invalidateOrderQueries(queryClient),
   });
 }
 
@@ -84,9 +99,6 @@ export function useClearOrders() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => apiFetch<void>("/orders/clear/", { method: "DELETE" }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
-    },
+    onSuccess: () => invalidateOrderQueries(queryClient),
   });
 }

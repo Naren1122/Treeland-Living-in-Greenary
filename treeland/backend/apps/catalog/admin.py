@@ -1,6 +1,8 @@
 from django.contrib import admin
 from django.core.cache import cache
 
+from apps.notifications.tasks import trigger_back_in_stock_notifications
+
 from .models import Category, Collection, Product, ProductMedia, ProductVariant, Review
 from .views import CATEGORY_TREE_CACHE_KEY
 
@@ -46,6 +48,25 @@ class ProductAdmin(admin.ModelAdmin):
     prepopulated_fields = {"slug": ("title",)}
     filter_horizontal = ("collections",)
     inlines = [ProductVariantInline, ProductMediaInline]
+
+    def save_formset(self, request, form, formset, change):
+        restocked_variant_ids = []
+        if formset.model is ProductVariant:
+            for inline_form in formset.forms:
+                if (
+                    inline_form.cleaned_data
+                    and not inline_form.cleaned_data.get("DELETE", False)
+                    and "stock_qty" in inline_form.changed_data
+                ):
+                    old_stock = inline_form.initial.get("stock_qty") or 0
+                    new_stock = inline_form.cleaned_data.get("stock_qty") or 0
+                    if old_stock == 0 and new_stock > 0 and inline_form.instance.pk:
+                        restocked_variant_ids.append(inline_form.instance.pk)
+
+        super().save_formset(request, form, formset, change)
+
+        for variant_id in restocked_variant_ids:
+            trigger_back_in_stock_notifications(variant_id)
 
 
 @admin.register(Review)

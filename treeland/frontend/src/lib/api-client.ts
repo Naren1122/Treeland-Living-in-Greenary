@@ -15,6 +15,26 @@ export class ApiError extends Error {
   }
 }
 
+export function getApiErrorMessage(
+  err: unknown,
+  fallback: string,
+  field?: string
+): string {
+  if (err instanceof ApiError && err.data && typeof err.data === "object") {
+    const record = err.data as Record<string, unknown>;
+    if (field && field in record) {
+      return String(record[field]);
+    }
+    if (!field) {
+      const first = Object.values(record)[0];
+      if (first !== undefined) {
+        return String(first);
+      }
+    }
+  }
+  return fallback;
+}
+
 async function refreshAccessToken(): Promise<string | null> {
   const { refreshToken, setTokens, logout } = useAppStore.getState();
   if (!refreshToken) return null;

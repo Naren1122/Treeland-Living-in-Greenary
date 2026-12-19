@@ -105,3 +105,17 @@ export function useDeleteAddress() {
     },
   });
 }
+
+export function useUpdateAddress() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<AddressInput> }) =>
+      apiFetch<Address>(`/accounts/addresses/${id}/`, {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["accounts", "addresses"] });
+    },
+  });
+}

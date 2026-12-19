@@ -3,6 +3,7 @@ from decimal import Decimal
 from rest_framework import serializers
 
 from apps.catalog.serializers import ProductListSerializer
+from apps.storefront.services import get_effective_variant_price
 
 from .models import Cart, CartItem, WishlistItem
 from .services import calculate_cart_totals
@@ -18,9 +19,7 @@ class CartItemSerializer(serializers.ModelSerializer):
     pot_color = serializers.CharField(source="variant.pot_color", read_only=True)
     pot_color_hex = serializers.CharField(source="variant.pot_color_hex", read_only=True)
     size = serializers.CharField(source="variant.size", read_only=True)
-    unit_price = serializers.DecimalField(
-        source="variant.price", max_digits=10, decimal_places=2, read_only=True
-    )
+    unit_price = serializers.SerializerMethodField()
     stock_qty = serializers.IntegerField(source="variant.stock_qty", read_only=True)
     is_preorder = serializers.BooleanField(source="variant.is_preorder", read_only=True)
     line_total = serializers.SerializerMethodField()
@@ -45,8 +44,11 @@ class CartItemSerializer(serializers.ModelSerializer):
             "image_url",
         ]
 
+    def get_unit_price(self, obj: CartItem) -> Decimal:
+        return get_effective_variant_price(obj.variant)
+
     def get_line_total(self, obj: CartItem) -> Decimal:
-        return obj.variant.price * obj.quantity
+        return get_effective_variant_price(obj.variant) * obj.quantity
 
     def get_image_url(self, obj: CartItem) -> str:
         media_list = [

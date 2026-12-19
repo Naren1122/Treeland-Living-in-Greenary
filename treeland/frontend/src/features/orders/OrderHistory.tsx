@@ -13,6 +13,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { OrderStatusBadge } from "./OrderStatusBadge";
 import { useCancelOrder, useClearOrders, useDeleteOrder, useOrders } from "./useOrders";
 
 const ORDERS_PAGE_SIZE = 4;
@@ -73,18 +74,7 @@ export function OrderHistory() {
                     <span className="font-mono font-semibold text-primary">
                       {order.order_number}
                     </span>
-                    <Badge
-                      variant={
-                        order.status === "cancelled"
-                          ? "destructive"
-                          : order.status === "delivered"
-                            ? "default"
-                            : "secondary"
-                      }
-                      className="capitalize"
-                    >
-                      {order.status}
-                    </Badge>
+                    <OrderStatusBadge status={order.status} />
                     <Badge variant="outline">Cash on Delivery</Badge>
                   </div>
 

@@ -3,6 +3,7 @@
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { EmptyState } from "@/components/layout/EmptyState";
@@ -16,13 +17,16 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ApiError } from "@/lib/api-client";
+import { SubscribedCouponBanner } from "@/features/notifications/SubscribedCouponBanner";
+import { getApiErrorMessage } from "@/lib/api-client";
 import { useAppStore } from "@/lib/store";
 
 import { CouponInput } from "./CouponInput";
 import { useCart, useRemoveCartItem, useUpdateCartItem } from "./useCart";
 
 export function CartDrawer() {
+  const router = useRouter();
+  const accessToken = useAppStore((s) => s.accessToken);
   const open = useAppStore((s) => s.cartDrawerOpen);
   const setOpen = useAppStore((s) => s.setCartDrawerOpen);
   const { data: cart, isPending } = useCart();
@@ -38,14 +42,7 @@ export function CartDrawer() {
       { itemId, quantity: nextQty },
       {
         onError: (err) => {
-          const msg =
-            err instanceof ApiError &&
-            err.data &&
-            typeof err.data === "object" &&
-            "quantity" in err.data
-              ? String((err.data as { quantity: unknown }).quantity)
-              : "Could not update quantity.";
-          toast.error(msg);
+          toast.error(getApiErrorMessage(err, "Could not update quantity.", "quantity"));
         },
       }
     );
@@ -177,6 +174,7 @@ export function CartDrawer() {
 
         {cart && cart.items.length > 0 && (
           <SheetFooter className="space-y-3 border-t bg-background p-4">
+            {!cart.coupon_code && <SubscribedCouponBanner />}
             <CouponInput appliedCode={cart.coupon_code} />
             <Separator />
             <div className="w-full space-y-1.5 text-sm">
@@ -197,8 +195,15 @@ export function CartDrawer() {
             </div>
             <Button
               className="w-full"
-              nativeButton={false}
-              render={<Link href="/checkout" onClick={() => setOpen(false)} />}
+              onClick={() => {
+                setOpen(false);
+                if (!accessToken) {
+                  toast.info("Please sign in to proceed to checkout");
+                  router.push("/login");
+                  return;
+                }
+                router.push("/checkout");
+              }}
             >
               Proceed to Checkout
             </Button>

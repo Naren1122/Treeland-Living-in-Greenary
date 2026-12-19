@@ -40,6 +40,7 @@ import { useCategoryTree } from "@/features/catalog/useProducts";
 
 import { CouponManager } from "./CouponManager";
 import { OrderManager } from "./OrderManager";
+import { StorefrontManager } from "./StorefrontManager";
 import {
   type AdminProduct,
   useAdminProducts,
@@ -88,7 +89,7 @@ function toSlug(value: string) {
     .replace(/(^-|-$)+/g, "");
 }
 
-const ADMIN_PAGE_SIZE = 12;
+const ADMIN_PAGE_SIZE = 6;
 
 export function AdminDashboard() {
   const [page, setPage] = useState(1);
@@ -605,34 +606,34 @@ export function AdminDashboard() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <Card className="py-3 sm:py-6">
+          <CardHeader className="px-3 pb-1 sm:px-6 sm:pb-2">
+            <CardTitle className="truncate text-[11px] font-medium text-muted-foreground sm:text-sm">
               Total Products
             </CardTitle>
           </CardHeader>
-          <CardContent className="font-serif text-3xl font-semibold text-primary">
+          <CardContent className="px-3 font-serif text-2xl font-bold text-primary sm:px-6 sm:text-3xl">
             {productsData?.count ?? 0}
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+        <Card className="py-3 sm:py-6">
+          <CardHeader className="px-3 pb-1 sm:px-6 sm:pb-2">
+            <CardTitle className="truncate text-[11px] font-medium text-muted-foreground sm:text-sm">
               Active in Store
             </CardTitle>
           </CardHeader>
-          <CardContent className="font-serif text-3xl font-semibold text-primary">
+          <CardContent className="px-3 font-serif text-2xl font-bold text-primary sm:px-6 sm:text-3xl">
             {activeCount}
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+        <Card className="py-3 sm:py-6">
+          <CardHeader className="px-3 pb-1 sm:px-6 sm:pb-2">
+            <CardTitle className="truncate text-[11px] font-medium text-muted-foreground sm:text-sm">
               Categories
             </CardTitle>
           </CardHeader>
-          <CardContent className="font-serif text-3xl font-semibold text-primary">
+          <CardContent className="px-3 font-serif text-2xl font-bold text-primary sm:px-6 sm:text-3xl">
             {flatCategories.length}
           </CardContent>
         </Card>
@@ -753,6 +754,8 @@ export function AdminDashboard() {
       <OrderManager />
 
       <CouponManager />
+
+      <StorefrontManager />
     </PageContainer>
   );
 }

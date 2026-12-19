@@ -34,6 +34,13 @@ class Coupon(UUIDModel, TimeStampedModel):
     used_count = models.PositiveIntegerField(default=0)
     expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
     is_active = models.BooleanField(default=True, db_index=True)
+    category = models.ForeignKey(
+        "catalog.Category",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="coupons",
+    )
 
     class Meta:
         ordering = ["-created_at"]

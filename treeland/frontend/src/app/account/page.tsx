@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { EmptyState } from "@/components/layout/EmptyState";
 import { PageContainer } from "@/components/layout/PageContainer";
@@ -13,14 +12,12 @@ import { useMe } from "@/features/auth/useAuth";
 import { useWishlist } from "@/features/cart/useCart";
 import { ProductCard } from "@/features/catalog/ProductCard";
 import { OrderHistory } from "@/features/orders/OrderHistory";
-import { useAppStore } from "@/lib/store";
+import { useRequireAuth } from "@/lib/useRequireAuth";
 
 const WISHLIST_PAGE_SIZE = 3;
 
 export default function AccountPage() {
-  const router = useRouter();
-  const hasHydrated = useAppStore((s) => s._hasHydrated);
-  const accessToken = useAppStore((s) => s.accessToken);
+  const isAuthReady = useRequireAuth();
   const { isLoading } = useMe();
   const [wishlistPage, setWishlistPage] = useState(1);
   const { data: wishlist, isPending: wishlistLoading } = useWishlist({
@@ -28,13 +25,7 @@ export default function AccountPage() {
     pageSize: WISHLIST_PAGE_SIZE,
   });
 
-  useEffect(() => {
-    if (hasHydrated && !accessToken) {
-      router.replace("/login");
-    }
-  }, [hasHydrated, accessToken, router]);
-
-  if (!hasHydrated || !accessToken || isLoading) {
+  if (!isAuthReady || isLoading) {
     return (
       <PageContainer size="narrow" className="space-y-8">
         <div className="grid gap-6 md:grid-cols-2">

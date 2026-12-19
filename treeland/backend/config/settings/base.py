@@ -34,6 +34,9 @@ INSTALLED_APPS = [
     "apps.cart",
     "apps.promotions",
     "apps.orders",
+    "apps.storefront",
+    "apps.notifications",
+
 ]
 
 MIDDLEWARE = [

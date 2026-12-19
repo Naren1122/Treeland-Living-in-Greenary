@@ -80,6 +80,60 @@ export interface paths {
         patch: operations["v1_admin_coupons_partial_update"];
         trace?: never;
     };
+    "/api/v1/admin/orders/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Admin-only viewset to inspect, update, or delete customer orders. */
+        get: operations["v1_admin_orders_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Admin-only viewset to inspect, update, or delete customer orders. */
+        get: operations["v1_admin_orders_retrieve"];
+        /** @description Admin-only viewset to inspect, update, or delete customer orders. */
+        put: operations["v1_admin_orders_update"];
+        post?: never;
+        /** @description Admin-only viewset to inspect, update, or delete customer orders. */
+        delete: operations["v1_admin_orders_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Admin-only viewset to inspect, update, or delete customer orders. */
+        patch: operations["v1_admin_orders_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/orders/clear/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Delete all customer orders (admin-only). */
+        delete: operations["v1_admin_orders_clear_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/products/": {
         parameters: {
             query?: never;
@@ -307,7 +361,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Create a confirmed Cash on Delivery order from the active cart. */
+        /** @description Create a confirmed Cash on Delivery order from the active cart or Buy Now item. */
         post: operations["v1_checkout_create"];
         delete?: never;
         options?: never;
@@ -349,6 +403,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/currencies/rates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return supported currency conversion rates relative to USD. */
+        get: operations["v1_currencies_rates_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health/": {
         parameters: {
             query?: never;
@@ -365,6 +436,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/back-in-stock/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Subscribe an email address to be notified when an out-of-stock variant restocks. */
+        post: operations["v1_notifications_back_in_stock_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/my-alerts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return unread back-in-stock notifications for the authenticated user. */
+        get: operations["v1_notifications_my_alerts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/my-alerts/{id}/read/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Mark a restock notification as read so it no longer appears in the Bell/Popup. */
+        post: operations["v1_notifications_my_alerts_read_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/newsletter/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Subscribe an email address to the newsletter and return the WELCOME10 coupon. */
+        post: operations["v1_notifications_newsletter_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/newsletter/status/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return whether the authenticated user's email is subscribed to the newsletter. */
+        get: operations["v1_notifications_newsletter_status_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/": {
         parameters: {
             query?: never;
@@ -372,7 +528,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description List or retrieve the authenticated user's past orders. */
+        /** @description List, retrieve, cancel, or delete the authenticated user's past orders. */
         get: operations["v1_orders_list"];
         put?: never;
         post?: never;
@@ -389,11 +545,46 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description List or retrieve the authenticated user's past orders. */
+        /** @description List, retrieve, cancel, or delete the authenticated user's past orders. */
         get: operations["v1_orders_retrieve"];
         put?: never;
         post?: never;
+        /** @description Only allow deleting delivered or cancelled orders. */
+        delete: operations["v1_orders_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cancel a confirmed order and restore stock and coupon usage. */
+        post: operations["v1_orders_cancel_create"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/clear/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Delete delivered or cancelled orders belonging to the authenticated user. */
+        delete: operations["v1_orders_clear_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -468,6 +659,154 @@ export interface paths {
         head?: never;
         /** @description Retrieve, update, or delete the authenticated user's review. */
         patch: operations["v1_products_reviews_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/promotions/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Preview a coupon discount for Express (Buy Now) checkout. */
+        post: operations["v1_promotions_preview_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/admin/banners/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Admin CRUD for homepage hero banners and flash-sale timers. */
+        get: operations["v1_storefront_admin_banners_list"];
+        put?: never;
+        /** @description Admin CRUD for homepage hero banners and flash-sale timers. */
+        post: operations["v1_storefront_admin_banners_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/admin/banners/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Admin CRUD for homepage hero banners and flash-sale timers. */
+        get: operations["v1_storefront_admin_banners_retrieve"];
+        /** @description Admin CRUD for homepage hero banners and flash-sale timers. */
+        put: operations["v1_storefront_admin_banners_update"];
+        post?: never;
+        /** @description Admin CRUD for homepage hero banners and flash-sale timers. */
+        delete: operations["v1_storefront_admin_banners_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Admin CRUD for homepage hero banners and flash-sale timers. */
+        patch: operations["v1_storefront_admin_banners_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/storefront/admin/lookbooks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Admin CRUD for homepage lookbooks and before/after sliders. */
+        get: operations["v1_storefront_admin_lookbooks_list"];
+        put?: never;
+        /** @description Admin CRUD for homepage lookbooks and before/after sliders. */
+        post: operations["v1_storefront_admin_lookbooks_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/admin/lookbooks/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Admin CRUD for homepage lookbooks and before/after sliders. */
+        get: operations["v1_storefront_admin_lookbooks_retrieve"];
+        /** @description Admin CRUD for homepage lookbooks and before/after sliders. */
+        put: operations["v1_storefront_admin_lookbooks_update"];
+        post?: never;
+        /** @description Admin CRUD for homepage lookbooks and before/after sliders. */
+        delete: operations["v1_storefront_admin_lookbooks_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Admin CRUD for homepage lookbooks and before/after sliders. */
+        patch: operations["v1_storefront_admin_lookbooks_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/storefront/admin/pins/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Admin CRUD for clickable hotspot pins inside a lookbook. */
+        get: operations["v1_storefront_admin_pins_list"];
+        put?: never;
+        /** @description Admin CRUD for clickable hotspot pins inside a lookbook. */
+        post: operations["v1_storefront_admin_pins_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/admin/pins/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Admin CRUD for clickable hotspot pins inside a lookbook. */
+        get: operations["v1_storefront_admin_pins_retrieve"];
+        /** @description Admin CRUD for clickable hotspot pins inside a lookbook. */
+        put: operations["v1_storefront_admin_pins_update"];
+        post?: never;
+        /** @description Admin CRUD for clickable hotspot pins inside a lookbook. */
+        delete: operations["v1_storefront_admin_pins_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Admin CRUD for clickable hotspot pins inside a lookbook. */
+        patch: operations["v1_storefront_admin_pins_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/storefront/home/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return active homepage banners and lookbooks (Redis-cached). */
+        get: operations["v1_storefront_home_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/wishlist/": {
@@ -546,9 +885,38 @@ export interface components {
             /** Format: date-time */
             expires_at?: string | null;
             is_active?: boolean;
+            /** Format: uuid */
+            category?: string | null;
+            /** @default  */
+            readonly category_name: string;
             /** Format: date-time */
             readonly created_at: string;
         };
+        /** @description Create or update a clickable hotspot pin on a lookbook. */
+        AdminLookbookPinWrite: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            lookbook: string;
+            /** Format: uuid */
+            product: string;
+            /** Format: decimal */
+            x_percent: string;
+            /** Format: decimal */
+            y_percent: string;
+            label?: string;
+        };
+        /** @description Validate admin status update on PATCH /api/v1/admin/orders/<id>/. */
+        AdminOrderStatus: {
+            status: components["schemas"]["AdminOrderStatusStatusEnum"];
+        };
+        /**
+         * @description * `shipped` - shipped
+         *     * `delivered` - delivered
+         *     * `cancelled` - cancelled
+         * @enum {string}
+         */
+        AdminOrderStatusStatusEnum: "shipped" | "delivered" | "cancelled";
         /** @description Admin list/detail serializer including editable fields like category ID and description. */
         AdminProductRead: {
             /** Format: uuid */
@@ -603,6 +971,49 @@ export interface components {
         ApplyCoupon: {
             code: string;
         };
+        /** @description Output payload returned after creating or reusing a stock alert. */
+        BackInStockAlertResponse: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly variant: string;
+            /** Format: email */
+            readonly email: string;
+            /** @default false */
+            readonly is_notified: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /** @description Input payload for subscribing to an out-of-stock variant alert. */
+        BackInStockSubscribe: {
+            /** Format: uuid */
+            variant_id: string;
+            /** Format: email */
+            email: string;
+        };
+        Banner: {
+            /** Format: uuid */
+            readonly id: string;
+            title: string;
+            subtitle?: string;
+            /** Format: uri */
+            image?: string | null;
+            image_url?: string;
+            cta_text?: string;
+            cta_link?: string;
+            /** Format: uuid */
+            category?: string | null;
+            /** @default  */
+            readonly category_slug: string;
+            /** @default  */
+            readonly category_name: string;
+            /** Format: decimal */
+            discount_percent?: string;
+            /** Format: date-time */
+            ends_at?: string | null;
+            display_order?: number;
+            is_active?: boolean;
+        };
         /** @description Serialize full Cart with items, applied coupon, and server-computed totals. */
         Cart: {
             /** Format: uuid */
@@ -631,8 +1042,8 @@ export interface components {
             readonly pot_color: string;
             readonly pot_color_hex: string;
             readonly size: string;
-            /** Format: decimal */
-            readonly unit_price: string;
+            /** Format: double */
+            readonly unit_price: number;
             readonly stock_qty: number;
             readonly is_preorder: boolean;
             quantity?: number;
@@ -651,7 +1062,7 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
-        /** @description Validate shipping details for POST /api/v1/checkout/. */
+        /** @description Validate shipping details (and optional Buy Now item) for POST /api/v1/checkout/. */
         Checkout: {
             /** Format: email */
             email: string;
@@ -664,6 +1075,12 @@ export interface components {
             shipping_state: string;
             shipping_postal_code: string;
             shipping_country: string;
+            /** Format: uuid */
+            variant_id?: string;
+            /** @default 1 */
+            quantity: number;
+            /** @default  */
+            coupon_code: string;
         };
         Collection: {
             /** Format: uuid */
@@ -674,6 +1091,31 @@ export interface components {
             banner_url?: string;
             /** Format: date-time */
             ends_at?: string | null;
+        };
+        /** @description Input payload for previewing a coupon discount on a Buy Now item. */
+        CouponPreview: {
+            code: string;
+            /** Format: uuid */
+            variant_id: string;
+            /** @default 1 */
+            quantity: number;
+        };
+        /** @description Output payload showing calculated discount and totals. */
+        CouponPreviewResponse: {
+            readonly code: string;
+            /** Format: decimal */
+            readonly subtotal: string;
+            /** Format: decimal */
+            readonly discount: string;
+            /** Format: decimal */
+            readonly total: string;
+        };
+        /** @description Supported currency conversion rates relative to the base currency */
+        CurrencyRates: {
+            readonly base: string;
+            rates: {
+                [key: string]: string;
+            };
         };
         /**
          * @description * `percent` - Percentage (%)
@@ -691,12 +1133,60 @@ export interface components {
          * @enum {string}
          */
         LightLevelEnum: "low" | "medium" | "bright";
+        Lookbook: {
+            /** Format: uuid */
+            readonly id: string;
+            title: string;
+            subtitle?: string;
+            /** Format: uri */
+            image?: string | null;
+            /** Format: uri */
+            before_image?: string | null;
+            image_url?: string;
+            before_image_url?: string;
+            display_order?: number;
+            is_active?: boolean;
+            readonly pins: components["schemas"]["LookbookPin"][];
+        };
+        LookbookPin: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: decimal */
+            x_percent: string;
+            /** Format: decimal */
+            y_percent: string;
+            label?: string;
+            /** Format: uuid */
+            readonly product_id: string;
+            readonly product_title: string;
+            readonly product_slug: string;
+            /** @description Uses prefetched variants (ordered by price) to avoid extra SQL queries. */
+            readonly product_price: string | null;
+            readonly product_image: string | null;
+        };
         /**
          * @description * `image` - Image
          *     * `model_3d` - 3D Model (.glb)
          * @enum {string}
          */
         MediaTypeEnum: "image" | "model_3d";
+        /** @description Subscription status for the current user. */
+        NewsletterStatus: {
+            readonly is_subscribed: boolean;
+            readonly coupon_code: string;
+        };
+        /** @description Input payload for footer newsletter signup. */
+        NewsletterSubscribe: {
+            /** Format: email */
+            email: string;
+        };
+        /** @description Output payload delivering the WELCOME10 discount code. */
+        NewsletterSubscribeResponse: {
+            /** Format: email */
+            readonly email: string;
+            readonly coupon_code: string;
+            readonly message: string;
+        };
         /** @description Serialize Order receipt with itemized snapshots and shipping address. */
         Order: {
             /** Format: uuid */
@@ -713,7 +1203,7 @@ export interface components {
             shipping_postal_code: string;
             shipping_country: string;
             payment_method?: components["schemas"]["PaymentMethodEnum"];
-            status?: components["schemas"]["StatusEnum"];
+            status?: components["schemas"]["OrderStatusEnum"];
             coupon_code?: string;
             /** Format: decimal */
             subtotal: string;
@@ -739,6 +1229,14 @@ export interface components {
             /** Format: decimal */
             line_total: string;
         };
+        /**
+         * @description * `confirmed` - Confirmed (COD)
+         *     * `shipped` - Shipped
+         *     * `delivered` - Delivered
+         *     * `cancelled` - Cancelled
+         * @enum {string}
+         */
+        OrderStatusEnum: "confirmed" | "shipped" | "delivered" | "cancelled";
         PaginatedAddressList: {
             /** @example 123 */
             count: number;
@@ -769,6 +1267,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["AdminCoupon"][];
         };
+        PaginatedAdminLookbookPinWriteList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["AdminLookbookPinWrite"][];
+        };
         PaginatedAdminProductReadList: {
             /** @example 123 */
             count: number;
@@ -784,6 +1297,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["AdminProductRead"][];
         };
+        PaginatedBannerList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Banner"][];
+        };
         PaginatedCollectionList: {
             /** @example 123 */
             count: number;
@@ -798,6 +1326,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Collection"][];
+        };
+        PaginatedLookbookList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Lookbook"][];
         };
         PaginatedOrderList: {
             /** @example 123 */
@@ -876,8 +1419,30 @@ export interface components {
             /** Format: date-time */
             expires_at?: string | null;
             is_active?: boolean;
+            /** Format: uuid */
+            category?: string | null;
+            /** @default  */
+            readonly category_name: string;
             /** Format: date-time */
             readonly created_at?: string;
+        };
+        /** @description Create or update a clickable hotspot pin on a lookbook. */
+        PatchedAdminLookbookPinWrite: {
+            /** Format: uuid */
+            readonly id?: string;
+            /** Format: uuid */
+            lookbook?: string;
+            /** Format: uuid */
+            product?: string;
+            /** Format: decimal */
+            x_percent?: string;
+            /** Format: decimal */
+            y_percent?: string;
+            label?: string;
+        };
+        /** @description Validate admin status update on PATCH /api/v1/admin/orders/<id>/. */
+        PatchedAdminOrderStatus: {
+            status?: components["schemas"]["AdminOrderStatusStatusEnum"];
         };
         /** @description Create a product with an optional initial variant and image URL. */
         PatchedAdminProductWrite: {
@@ -908,6 +1473,44 @@ export interface components {
             /** Format: uri */
             image?: string | null;
             image_url?: string;
+        };
+        PatchedBanner: {
+            /** Format: uuid */
+            readonly id?: string;
+            title?: string;
+            subtitle?: string;
+            /** Format: uri */
+            image?: string | null;
+            image_url?: string;
+            cta_text?: string;
+            cta_link?: string;
+            /** Format: uuid */
+            category?: string | null;
+            /** @default  */
+            readonly category_slug: string;
+            /** @default  */
+            readonly category_name: string;
+            /** Format: decimal */
+            discount_percent?: string;
+            /** Format: date-time */
+            ends_at?: string | null;
+            display_order?: number;
+            is_active?: boolean;
+        };
+        PatchedLookbook: {
+            /** Format: uuid */
+            readonly id?: string;
+            title?: string;
+            subtitle?: string;
+            /** Format: uri */
+            image?: string | null;
+            /** Format: uri */
+            before_image?: string | null;
+            image_url?: string;
+            before_image_url?: string;
+            display_order?: number;
+            is_active?: boolean;
+            readonly pins?: components["schemas"]["LookbookPin"][];
         };
         PatchedReview: {
             /** Format: uuid */
@@ -1016,6 +1619,18 @@ export interface components {
             first_name?: string;
             last_name?: string;
         };
+        /** @description In-app restock notification item shown in the Navbar Bell and Pop-up card. */
+        RestockNotification: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly product_title: string;
+            readonly product_slug: string;
+            readonly pot_color: string;
+            readonly size: string;
+            readonly product_image: string;
+            /** Format: date-time */
+            readonly notified_at: string | null;
+        };
         Review: {
             /** Format: uuid */
             readonly id: string;
@@ -1034,14 +1649,11 @@ export interface components {
          * @enum {string}
          */
         SizeEnum: "small" | "medium" | "large";
-        /**
-         * @description * `confirmed` - Confirmed (COD)
-         *     * `shipped` - Shipped
-         *     * `delivered` - Delivered
-         *     * `cancelled` - Cancelled
-         * @enum {string}
-         */
-        StatusEnum: "confirmed" | "shipped" | "delivered" | "cancelled";
+        /** @description Combined homepage CMS payload for OpenAPI schema generation. */
+        StorefrontHome: {
+            readonly banners: components["schemas"]["Banner"][];
+            readonly lookbooks: components["schemas"]["Lookbook"][];
+        };
         TokenObtainPair: {
             email: string;
             password: string;
@@ -1387,6 +1999,151 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AdminCoupon"];
                 };
+            };
+        };
+    };
+    v1_admin_orders_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedOrderList"];
+                };
+            };
+        };
+    };
+    v1_admin_orders_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this order. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    v1_admin_orders_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this order. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminOrderStatus"];
+                "application/x-www-form-urlencoded": components["schemas"]["AdminOrderStatus"];
+                "multipart/form-data": components["schemas"]["AdminOrderStatus"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderStatus"];
+                };
+            };
+        };
+    };
+    v1_admin_orders_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this order. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_admin_orders_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this order. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedAdminOrderStatus"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedAdminOrderStatus"];
+                "multipart/form-data": components["schemas"]["PatchedAdminOrderStatus"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    v1_admin_orders_clear_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1933,6 +2690,25 @@ export interface operations {
             };
         };
     };
+    v1_currencies_rates_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrencyRates"];
+                };
+            };
+        };
+    };
     v1_health_retrieve: {
         parameters: {
             query?: never;
@@ -1948,6 +2724,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthCheck"];
+                };
+            };
+        };
+    };
+    v1_notifications_back_in_stock_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackInStockSubscribe"];
+                "application/x-www-form-urlencoded": components["schemas"]["BackInStockSubscribe"];
+                "multipart/form-data": components["schemas"]["BackInStockSubscribe"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackInStockAlertResponse"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackInStockAlertResponse"];
+                };
+            };
+        };
+    };
+    v1_notifications_my_alerts_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestockNotification"][];
+                };
+            };
+        };
+    };
+    v1_notifications_my_alerts_read_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_notifications_newsletter_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewsletterSubscribe"];
+                "application/x-www-form-urlencoded": components["schemas"]["NewsletterSubscribe"];
+                "multipart/form-data": components["schemas"]["NewsletterSubscribe"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewsletterSubscribeResponse"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewsletterSubscribeResponse"];
+                };
+            };
+        };
+    };
+    v1_notifications_newsletter_status_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewsletterStatus"];
                 };
             };
         };
@@ -1998,6 +2898,71 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Order"];
                 };
+            };
+        };
+    };
+    v1_orders_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_orders_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Order"];
+                "application/x-www-form-urlencoded": components["schemas"]["Order"];
+                "multipart/form-data": components["schemas"]["Order"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    v1_orders_clear_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2185,6 +3150,506 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Review"];
+                };
+            };
+        };
+    };
+    v1_promotions_preview_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CouponPreview"];
+                "application/x-www-form-urlencoded": components["schemas"]["CouponPreview"];
+                "multipart/form-data": components["schemas"]["CouponPreview"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CouponPreviewResponse"];
+                };
+            };
+        };
+    };
+    v1_storefront_admin_banners_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedBannerList"];
+                };
+            };
+        };
+    };
+    v1_storefront_admin_banners_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Banner"];
+                "application/x-www-form-urlencoded": components["schemas"]["Banner"];
+                "application/json": components["schemas"]["Banner"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Banner"];
+                };
+            };
+        };
+    };
+    v1_storefront_admin_banners_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this banner. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Banner"];
+                };
+            };
+        };
+    };
+    v1_storefront_admin_banners_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this banner. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Banner"];
+                "application/x-www-form-urlencoded": components["schemas"]["Banner"];
+                "application/json": components["schemas"]["Banner"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Banner"];
+                };
+            };
+        };
+    };
+    v1_storefront_admin_banners_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this banner. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_storefront_admin_banners_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this banner. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["PatchedBanner"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedBanner"];
+                "application/json": components["schemas"]["PatchedBanner"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Banner"];
+                };
+            };
+        };
+    };
+    v1_storefront_admin_lookbooks_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedLookbookList"];
+                };
+            };
+        };
+    };
+    v1_storefront_admin_lookbooks_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Lookbook"];
+                "application/x-www-form-urlencoded": components["schemas"]["Lookbook"];
+                "application/json": components["schemas"]["Lookbook"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lookbook"];
+                };
+            };
+        };
+    };
+    v1_storefront_admin_lookbooks_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this lookbook. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lookbook"];
+                };
+            };
+        };
+    };
+    v1_storefront_admin_lookbooks_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this lookbook. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Lookbook"];
+                "application/x-www-form-urlencoded": components["schemas"]["Lookbook"];
+                "application/json": components["schemas"]["Lookbook"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lookbook"];
+                };
+            };
+        };
+    };
+    v1_storefront_admin_lookbooks_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this lookbook. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_storefront_admin_lookbooks_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this lookbook. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["PatchedLookbook"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedLookbook"];
+                "application/json": components["schemas"]["PatchedLookbook"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lookbook"];
+                };
+            };
+        };
+    };
+    v1_storefront_admin_pins_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAdminLookbookPinWriteList"];
+                };
+            };
+        };
+    };
+    v1_storefront_admin_pins_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminLookbookPinWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["AdminLookbookPinWrite"];
+                "multipart/form-data": components["schemas"]["AdminLookbookPinWrite"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLookbookPinWrite"];
+                };
+            };
+        };
+    };
+    v1_storefront_admin_pins_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this lookbook pin. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLookbookPinWrite"];
+                };
+            };
+        };
+    };
+    v1_storefront_admin_pins_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this lookbook pin. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminLookbookPinWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["AdminLookbookPinWrite"];
+                "multipart/form-data": components["schemas"]["AdminLookbookPinWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLookbookPinWrite"];
+                };
+            };
+        };
+    };
+    v1_storefront_admin_pins_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this lookbook pin. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_storefront_admin_pins_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this lookbook pin. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedAdminLookbookPinWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedAdminLookbookPinWrite"];
+                "multipart/form-data": components["schemas"]["PatchedAdminLookbookPinWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLookbookPinWrite"];
+                };
+            };
+        };
+    };
+    v1_storefront_home_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorefrontHome"];
                 };
             };
         };

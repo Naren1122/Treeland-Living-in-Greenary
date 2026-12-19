@@ -2,6 +2,8 @@ from django.conf import settings
 from django.core.files.storage import default_storage
 from rest_framework import serializers
 
+from apps.notifications.tasks import trigger_back_in_stock_notifications
+
 from .models import Category, Collection, Product, ProductMedia, ProductVariant, Review
 
 
@@ -212,6 +214,7 @@ class AdminProductWriteSerializer(serializers.ModelSerializer):
 
         first_variant = product.variants.first()
         if first_variant is not None:
+            old_stock = first_variant.stock_qty
             if sku is not None:
                 first_variant.sku = sku
             if pot_color is not None:
@@ -227,6 +230,8 @@ class AdminProductWriteSerializer(serializers.ModelSerializer):
             if stock_qty is not None:
                 first_variant.stock_qty = stock_qty
             first_variant.save()
+            if old_stock == 0 and first_variant.stock_qty > 0:
+                trigger_back_in_stock_notifications(first_variant.id)
         elif sku and price is not None:
             ProductVariant.objects.create(
                 product=product,
