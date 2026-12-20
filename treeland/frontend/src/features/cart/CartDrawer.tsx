@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SubscribedCouponBanner } from "@/features/notifications/SubscribedCouponBanner";
+import { formatCurrencyPrice } from "@/features/storefront/useStorefront";
 import { getApiErrorMessage } from "@/lib/api-client";
 import { useAppStore } from "@/lib/store";
 
@@ -163,7 +164,7 @@ export function CartDrawer() {
                     </div>
 
                     <span className="text-sm font-semibold">
-                      ${Number(item.line_total).toFixed(2)}
+                      {formatCurrencyPrice(item.line_total)}
                     </span>
                   </div>
                 </div>
@@ -180,17 +181,17 @@ export function CartDrawer() {
             <div className="w-full space-y-1.5 text-sm">
               <div className="flex justify-between text-muted-foreground">
                 <span>Subtotal</span>
-                <span>${Number(cart.subtotal).toFixed(2)}</span>
+                <span>{formatCurrencyPrice(cart.subtotal)}</span>
               </div>
               {Number(cart.discount) > 0 && (
                 <div className="flex justify-between text-primary">
                   <span>Discount</span>
-                  <span>-${Number(cart.discount).toFixed(2)}</span>
+                  <span>-{formatCurrencyPrice(cart.discount)}</span>
                 </div>
               )}
               <div className="flex justify-between text-base font-semibold">
                 <span>Total</span>
-                <span>${Number(cart.total).toFixed(2)}</span>
+                <span>{formatCurrencyPrice(cart.total)}</span>
               </div>
             </div>
             <Button

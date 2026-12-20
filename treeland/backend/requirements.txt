@@ -4,6 +4,9 @@ drf-spectacular
 django-cors-headers
 django-redis
 psycopg[binary]
+dj-database-url
+cloudinary
+django-cloudinary-storage
 python-dotenv
 celery
 redis
@@ -14,5 +17,4 @@ pytest-django
 djangorestframework-simplejwt
 ruff
 django-filter
-django-debug-toolbar
 django-debug-toolbar

@@ -21,6 +21,7 @@ import { Label } from "@/components/ui/label";
 import type { Address } from "@/features/auth/types";
 import { useUpdateAddress } from "@/features/auth/useAuth";
 import { getApiErrorMessage } from "@/lib/api-client";
+import { useClientPagination } from "@/lib/useClientPagination";
 
 const addressEditSchema = z.object({
   full_name: z.string().min(2, "Full name is required"),
@@ -50,14 +51,12 @@ export function SavedAddressSelector({
 }: SavedAddressSelectorProps) {
   const updateAddress = useUpdateAddress();
   const [editing, setEditing] = useState<Address | null>(null);
-  const [page, setPage] = useState(1);
 
-  const totalPages = Math.max(1, Math.ceil(addresses.length / ADDRESS_PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const visibleAddresses = addresses.slice(
-    (safePage - 1) * ADDRESS_PAGE_SIZE,
-    safePage * ADDRESS_PAGE_SIZE
-  );
+  const {
+    page: safePage,
+    setPage,
+    visibleItems: visibleAddresses,
+  } = useClientPagination(addresses, ADDRESS_PAGE_SIZE);
 
   const form = useForm<AddressEditValues>({
     resolver: zodResolver(addressEditSchema),

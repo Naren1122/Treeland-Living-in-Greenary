@@ -6,9 +6,7 @@ from rest_framework.exceptions import ValidationError
 
 from apps.notifications.models import NewsletterSubscriber
 
-from .models import Coupon
-
-WELCOME_COUPON_CODE = "WELCOME10"
+from .models import WELCOME_COUPON_CODE, Coupon
 
 
 def validate_and_calculate_discount(

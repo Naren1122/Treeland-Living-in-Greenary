@@ -27,7 +27,7 @@ import { useCart } from "@/features/cart/useCart";
 import { useProduct } from "@/features/catalog/useProducts";
 import { SubscribedCouponBanner } from "@/features/notifications/SubscribedCouponBanner";
 import { type Order, useCheckout, usePreviewCoupon } from "@/features/orders/useOrders";
-import { useSalePrice } from "@/features/storefront/useStorefront";
+import { formatCurrencyPrice, useSalePrice } from "@/features/storefront/useStorefront";
 import { getApiErrorMessage } from "@/lib/api-client";
 import { useRequireAuth } from "@/lib/useRequireAuth";
 
@@ -492,7 +492,7 @@ export function CheckoutView() {
               >
                 {checkout.isPending
                   ? "Placing Order..."
-                  : `Place Order ($${summary.total.toFixed(2)})`}
+                  : `Place Order (${formatCurrencyPrice(summary.total)})`}
               </Button>
             </form>
           </CardContent>
@@ -530,7 +530,7 @@ export function CheckoutView() {
                     </div>
                   </div>
                   <span className="shrink-0 font-semibold text-foreground">
-                    ${item.line_total.toFixed(2)}
+                    {formatCurrencyPrice(item.line_total)}
                   </span>
                 </div>
               ))}
@@ -584,17 +584,17 @@ export function CheckoutView() {
             <div className="space-y-1.5">
               <div className="flex justify-between text-muted-foreground">
                 <span>Subtotal</span>
-                <span>${summary.subtotal.toFixed(2)}</span>
+                <span>{formatCurrencyPrice(summary.subtotal)}</span>
               </div>
               {summary.discount > 0 && (
                 <div className="flex justify-between font-medium text-primary">
                   <span>Discount ({summary.coupon_code})</span>
-                  <span>-${summary.discount.toFixed(2)}</span>
+                  <span>-{formatCurrencyPrice(summary.discount)}</span>
                 </div>
               )}
               <div className="flex justify-between pt-1 text-base font-bold text-foreground">
                 <span>Total</span>
-                <span>${summary.total.toFixed(2)}</span>
+                <span>{formatCurrencyPrice(summary.total)}</span>
               </div>
             </div>
           </CardContent>

@@ -5,6 +5,8 @@ from django.db import models
 
 from apps.core.models import TimeStampedModel, UUIDModel
 
+WELCOME_COUPON_CODE = "WELCOME10"
+
 
 class Coupon(UUIDModel, TimeStampedModel):
     """Discount coupon code with type, minimum spend, expiry, and usage limits."""

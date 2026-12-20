@@ -33,6 +33,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { CategoryTree } from "@/features/catalog/types";
 import { useCategoryTree } from "@/features/catalog/useProducts";
 import { type Banner, useActiveBanners } from "@/features/storefront/useStorefront";
+import { useClientPagination } from "@/lib/useClientPagination";
+import { toLocalDateTimeInput } from "@/lib/utils";
 import { getApiErrorMessage } from "@/lib/api-client";
 
 import { CmsItemActions } from "./CmsItemActions";
@@ -75,14 +77,16 @@ function flattenCategories(nodes: CategoryTree[]): Array<{ id: string; name: str
   return flat;
 }
 
-function toLocalDateTimeInput(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 16);
-}
+const EMPTY_BANNER_VALUES: BannerFormValues = {
+  title: "",
+  subtitle: "",
+  cta_text: "Shop Now",
+  category: "all",
+  discount_percent: "15",
+  ends_at: "",
+  display_order: 0,
+  is_active: true,
+};
 
 export function BannerManager() {
   const { data: bannersData, isPending } = useAdminBanners();
@@ -94,46 +98,23 @@ export function BannerManager() {
   const [open, setOpen] = useState(false);
   const [editingBanner, setEditingBanner] = useState<Banner | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
-  const [page, setPage] = useState(1);
 
   const categories = useMemo(
     () => flattenCategories((categoryTree ?? []) as unknown as CategoryTree[]),
     [categoryTree]
   );
 
-  const [minDateTimeLocal] = useState(() =>
-    new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-      .toISOString()
-      .slice(0, 16)
-  );
+  const [minDateTimeLocal] = useState(() => toLocalDateTimeInput(new Date()));
 
   const form = useForm<BannerFormValues>({
     resolver: zodResolver(bannerSchema),
-    defaultValues: {
-      title: "",
-      subtitle: "",
-      cta_text: "Shop Now",
-      category: "all",
-      discount_percent: "15",
-      ends_at: "",
-      display_order: 0,
-      is_active: true,
-    },
+    defaultValues: EMPTY_BANNER_VALUES,
   });
 
   const openCreate = () => {
     setEditingBanner(null);
     setImageFile(null);
-    form.reset({
-      title: "",
-      subtitle: "",
-      cta_text: "Shop Now",
-      category: "all",
-      discount_percent: "15",
-      ends_at: "",
-      display_order: 0,
-      is_active: true,
-    });
+    form.reset(EMPTY_BANNER_VALUES);
     setOpen(true);
   };
 
@@ -162,12 +143,11 @@ export function BannerManager() {
   };
 
   const banners = useActiveBanners(bannersData?.results ?? []);
-  const totalPages = Math.max(1, Math.ceil(banners.length / BANNER_PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const visibleBanners = banners.slice(
-    (safePage - 1) * BANNER_PAGE_SIZE,
-    safePage * BANNER_PAGE_SIZE
-  );
+  const {
+    page: safePage,
+    setPage,
+    visibleItems: visibleBanners,
+  } = useClientPagination(banners, BANNER_PAGE_SIZE);
   const isSaving = createBanner.isPending || updateBanner.isPending;
 
   const handleSubmit = (values: BannerFormValues) => {

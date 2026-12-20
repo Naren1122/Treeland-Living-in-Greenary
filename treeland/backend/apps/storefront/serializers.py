@@ -1,4 +1,3 @@
-from django.conf import settings
 from django.core.files.storage import default_storage
 from django.utils import timezone
 from rest_framework import serializers
@@ -7,10 +6,12 @@ from .models import Banner, Lookbook, LookbookPin
 
 
 def save_uploaded_image(image, folder: str, request) -> str:
-    """Persist an uploaded CMS image and return its absolute URL."""
+    """Persist an uploaded CMS image and return its absolute URL (local or Cloudinary)."""
     saved_path = default_storage.save(f"storefront/{folder}/{image.name}", image)
-    media_path = f"{settings.MEDIA_URL}{saved_path}"
-    return request.build_absolute_uri(media_path) if request else media_path
+    file_url = default_storage.url(saved_path)
+    if file_url.startswith("http"):
+        return file_url
+    return request.build_absolute_uri(file_url) if request else file_url
 
 
 class BannerSerializer(serializers.ModelSerializer):

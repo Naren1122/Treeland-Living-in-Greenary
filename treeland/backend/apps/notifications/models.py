@@ -4,6 +4,7 @@ from django.db.models import Q
 
 from apps.catalog.models import ProductVariant
 from apps.core.models import TimeStampedModel, UUIDModel
+from apps.promotions.models import WELCOME_COUPON_CODE
 
 
 class BackInStockAlert(UUIDModel, TimeStampedModel):
@@ -50,7 +51,7 @@ class NewsletterSubscriber(UUIDModel, TimeStampedModel):
 
     email = models.EmailField(unique=True, db_index=True)
     is_active = models.BooleanField(default=True)
-    welcome_coupon_code = models.CharField(max_length=40, default="WELCOME10")
+    welcome_coupon_code = models.CharField(max_length=40, default=WELCOME_COUPON_CODE)
 
     class Meta:
         ordering = ["-created_at"]

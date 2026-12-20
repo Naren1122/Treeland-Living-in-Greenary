@@ -7,11 +7,9 @@ from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from apps.catalog.models import ProductVariant
-from apps.promotions.models import Coupon
+from apps.promotions.models import WELCOME_COUPON_CODE, Coupon
 
 from .models import BackInStockAlert, NewsletterSubscriber
-
-WELCOME_COUPON_CODE = "WELCOME10"
 
 
 def subscribe_back_in_stock(

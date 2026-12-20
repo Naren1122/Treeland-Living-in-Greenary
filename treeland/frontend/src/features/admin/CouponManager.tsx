@@ -9,6 +9,8 @@ import { z } from "zod";
 
 import { EmptyState } from "@/components/layout/EmptyState";
 import { PaginationBar } from "@/components/layout/PaginationBar";
+import { useClientPagination } from "@/lib/useClientPagination";
+import { toLocalDateTimeInput } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,14 +58,15 @@ const couponSchema = z.object({
 
 type CouponFormValues = z.infer<typeof couponSchema>;
 
-function toLocalDateTimeInput(iso: string | null): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 16);
-}
+const EMPTY_COUPON_VALUES: CouponFormValues = {
+  code: "",
+  discount_type: "percent",
+  discount_value: "15.00",
+  min_spend: "0.00",
+  max_uses: "",
+  expires_at: "",
+  is_active: true,
+};
 
 export function CouponManager() {
   const { data, isPending } = useAdminCoupons();
@@ -74,7 +77,6 @@ export function CouponManager() {
 
   const [open, setOpen] = useState(false);
   const [editingCoupon, setEditingCoupon] = useState<AdminCoupon | null>(null);
-  const [page, setPage] = useState(1);
 
   const {
     register,
@@ -84,28 +86,12 @@ export function CouponManager() {
     formState: { errors },
   } = useForm<CouponFormValues>({
     resolver: zodResolver(couponSchema),
-    defaultValues: {
-      code: "",
-      discount_type: "percent",
-      discount_value: "15.00",
-      min_spend: "0.00",
-      max_uses: "",
-      expires_at: "",
-      is_active: true,
-    },
+    defaultValues: EMPTY_COUPON_VALUES,
   });
 
   const openCreate = () => {
     setEditingCoupon(null);
-    reset({
-      code: "",
-      discount_type: "percent",
-      discount_value: "15.00",
-      min_spend: "0.00",
-      max_uses: "",
-      expires_at: "",
-      is_active: true,
-    });
+    reset(EMPTY_COUPON_VALUES);
     setOpen(true);
   };
 
@@ -162,12 +148,11 @@ export function CouponManager() {
   };
 
   const coupons = data?.results ?? [];
-  const totalPages = Math.max(1, Math.ceil(coupons.length / COUPON_PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const visibleCoupons = coupons.slice(
-    (safePage - 1) * COUPON_PAGE_SIZE,
-    safePage * COUPON_PAGE_SIZE
-  );
+  const {
+    page: safePage,
+    setPage,
+    visibleItems: visibleCoupons,
+  } = useClientPagination(coupons, COUPON_PAGE_SIZE);
   const isSaving = createCoupon.isPending || updateCoupon.isPending;
 
   return (

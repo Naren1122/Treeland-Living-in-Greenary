@@ -1,4 +1,3 @@
-from django.conf import settings
 from django.core.files.storage import default_storage
 from rest_framework import serializers
 
@@ -185,9 +184,13 @@ class AdminProductWriteSerializer(serializers.ModelSerializer):
         resolved_url = image_url
         if image is not None:
             saved_path = default_storage.save(f"products/{product.slug}/{image.name}", image)
-            media_path = f"{settings.MEDIA_URL}{saved_path}"
+            file_url = default_storage.url(saved_path)
             request = self.context.get("request")
-            resolved_url = request.build_absolute_uri(media_path) if request else media_path
+            resolved_url = (
+                file_url
+                if file_url.startswith("http")
+                else (request.build_absolute_uri(file_url) if request else file_url)
+            )
 
         if resolved_url:
             ProductMedia.objects.create(
@@ -247,9 +250,13 @@ class AdminProductWriteSerializer(serializers.ModelSerializer):
         resolved_url = image_url
         if image is not None:
             saved_path = default_storage.save(f"products/{product.slug}/{image.name}", image)
-            media_path = f"{settings.MEDIA_URL}{saved_path}"
+            file_url = default_storage.url(saved_path)
             request = self.context.get("request")
-            resolved_url = request.build_absolute_uri(media_path) if request else media_path
+            resolved_url = (
+                file_url
+                if file_url.startswith("http")
+                else (request.build_absolute_uri(file_url) if request else file_url)
+            )
 
         if resolved_url:
             ProductMedia.objects.create(

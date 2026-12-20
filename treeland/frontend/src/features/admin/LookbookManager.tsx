@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/api-client";
+import { useClientPagination } from "@/lib/useClientPagination";
 
 import { CmsItemActions } from "./CmsItemActions";
 import { ImageUploadField } from "./ImageUploadField";
@@ -56,7 +57,6 @@ export function LookbookManager() {
   const [activeLookbookId, setActiveLookbookId] = useState<string | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [beforeImageFile, setBeforeImageFile] = useState<File | null>(null);
-  const [page, setPage] = useState(1);
 
   const form = useForm<LookbookFormValues>({
     resolver: zodResolver(lookbookSchema),
@@ -69,12 +69,11 @@ export function LookbookManager() {
   });
 
   const lookbooks = lookbooksData?.results ?? [];
-  const totalPages = Math.max(1, Math.ceil(lookbooks.length / LOOKBOOK_PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const visibleLookbooks = lookbooks.slice(
-    (safePage - 1) * LOOKBOOK_PAGE_SIZE,
-    safePage * LOOKBOOK_PAGE_SIZE
-  );
+  const {
+    page: safePage,
+    setPage,
+    visibleItems: visibleLookbooks,
+  } = useClientPagination(lookbooks, LOOKBOOK_PAGE_SIZE);
   const activeLookbook = lookbooks.find((lb) => lb.id === activeLookbookId);
 
   const handleSubmit = (values: LookbookFormValues) => {
