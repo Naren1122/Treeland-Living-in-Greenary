@@ -16,6 +16,37 @@ export const registerSchema = z.object({
 
 export type RegisterValues = z.infer<typeof registerSchema>;
 
+export const verifyOtpSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter the 6-digit verification code"),
+});
+
+export type VerifyOtpValues = z.infer<typeof verifyOtpSchema>;
+
+export const forgotPasswordRequestSchema = z.object({
+  email: z.string().email("Enter a valid email"),
+});
+
+export type ForgotPasswordRequestValues = z.infer<typeof forgotPasswordRequestSchema>;
+
+export const forgotPasswordConfirmSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, "Enter the 6-digit reset code"),
+    new_password: z.string().min(8, "Password must be at least 8 characters"),
+    confirm_password: z.string().min(1, "Please confirm your password"),
+  })
+  .refine((data) => data.new_password === data.confirm_password, {
+    message: "Passwords do not match",
+    path: ["confirm_password"],
+  });
+
+export type ForgotPasswordConfirmValues = z.infer<typeof forgotPasswordConfirmSchema>;
+
 export const addressSchema = z.object({
   full_name: z.string().min(1, "Required"),
   phone: z.string().min(5, "Required"),

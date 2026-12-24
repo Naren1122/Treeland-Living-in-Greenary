@@ -1,9 +1,11 @@
 from datetime import timedelta
 
+from django.core.cache import cache
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from apps.catalog.models import Category, Collection, Product, ProductMedia, ProductVariant
+from apps.catalog.views import CATEGORY_TREE_CACHE_KEY
 
 
 class Command(BaseCommand):
@@ -537,4 +539,5 @@ class Command(BaseCommand):
                 },
             )
 
+        cache.delete(CATEGORY_TREE_CACHE_KEY)
         self.stdout.write(self.style.SUCCESS("Successfully seeded Treeland catalog!"))

@@ -62,46 +62,47 @@ export function HeroCarousel({ banners }: HeroCarouselProps) {
         <CarouselContent>
           {banners.map((banner, index) => (
             <CarouselItem key={banner.id}>
-              <div className="flex items-center justify-between gap-2.5 overflow-hidden rounded-xl border border-primary/15 bg-gradient-to-r from-primary/8 via-card to-accent/10 px-2.5 py-2 shadow-xs sm:gap-4 sm:px-12 sm:py-2.5">
-                <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-4">
-                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-muted sm:h-16 sm:w-24">
+              <div className="flex items-stretch justify-between gap-3 overflow-hidden rounded-xl border border-primary/15 bg-gradient-to-r from-primary/8 via-card to-accent/10 pr-3 shadow-xs sm:gap-5 sm:pr-12">
+                <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-5">
+                  <div className="shrink-0 overflow-hidden bg-muted">
                     <Image
                       src={banner.image_url || "/hero-botanical.jpg"}
                       alt={banner.title}
-                      fill
+                      width={480}
+                      height={270}
                       priority={index === 0}
-                      sizes="(max-width: 640px) 56px, 96px"
-                      className="object-cover"
+                      sizes="(max-width: 640px) 160px, 240px"
+                      className="h-20 w-auto object-contain sm:h-28"
                     />
                   </div>
 
-                  <div className="min-w-0 space-y-0.5 sm:space-y-1">
+                  <div className="min-w-0 space-y-1 py-2">
                     <BannerPromoMeta banner={banner} />
-                    <div className="flex items-baseline gap-2">
-                      <h2 className="truncate font-serif text-sm font-semibold text-primary sm:text-lg">
-                        {banner.title}
-                      </h2>
-                      {banner.subtitle && (
-                        <p className="hidden truncate text-xs text-muted-foreground md:block">
-                          {banner.subtitle}
-                        </p>
-                      )}
-                    </div>
+                    <h2 className="truncate font-serif text-sm font-semibold text-primary sm:text-lg">
+                      {banner.title}
+                    </h2>
+                    {banner.subtitle && (
+                      <p className="hidden truncate text-xs text-muted-foreground sm:block">
+                        {banner.subtitle}
+                      </p>
+                    )}
                   </div>
                 </div>
 
-                <Button
-                  size="sm"
-                  className="h-8 shrink-0 rounded-full px-3 text-xs sm:h-9 sm:px-5 sm:text-sm"
-                  nativeButton={false}
-                  render={<Link href={getBannerHref(banner)} />}
-                >
-                  <span className="sm:hidden">Shop</span>
-                  <span className="hidden sm:inline">
-                    {banner.cta_text || "Shop Now"}
-                  </span>
-                  <ArrowRight className="ml-1 h-3.5 w-3.5" />
-                </Button>
+                <div className="flex shrink-0 items-center py-2">
+                  <Button
+                    size="sm"
+                    className="h-8 rounded-full px-3 text-xs sm:h-9 sm:px-5 sm:text-sm"
+                    nativeButton={false}
+                    render={<Link href={getBannerHref(banner)} />}
+                  >
+                    <span className="sm:hidden">Shop</span>
+                    <span className="hidden sm:inline">
+                      {banner.cta_text || "Shop Now"}
+                    </span>
+                    <ArrowRight className="ml-1 h-3.5 w-3.5" />
+                  </Button>
+                </div>
               </div>
             </CarouselItem>
           ))}

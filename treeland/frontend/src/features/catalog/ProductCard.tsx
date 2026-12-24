@@ -61,7 +61,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
   return (
     <Card className="group relative aspect-[3/4] w-full gap-0 overflow-hidden rounded-lg border-border bg-muted py-0 transition-shadow duration-300 hover:shadow-md">
-      <Link href={`/products/${product.slug}`} className="block h-full w-full">
+      <Link href={`/products/${product.slug}`} className="relative block h-full w-full">
         {activeImage && failedUrl !== activeImage.url ? (
           <>
             <Image

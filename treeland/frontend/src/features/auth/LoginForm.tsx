@@ -55,7 +55,15 @@ export function LoginForm() {
             {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="password">Password</Label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="password">Password</Label>
+              <Link
+                href="/forgot-password"
+                className="text-xs font-medium text-primary underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <Input id="password" type="password" autoComplete="new-password"   readOnly
   onFocus={(e) => e.currentTarget.removeAttribute("readOnly")} {...register("password")}/> 
             {errors.password && (

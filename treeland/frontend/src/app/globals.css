@@ -55,6 +55,7 @@
 }
 
 :root {
+  color-scheme: only light;
   --background: #F8F7F2;
   --foreground: #292D29;
   --card: #FFFFFF;

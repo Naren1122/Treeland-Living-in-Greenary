@@ -13,17 +13,36 @@ class UserSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "email", "is_staff", "is_superuser"]
 
 
-class RegisterSerializer(serializers.ModelSerializer):
+class RegisterSerializer(serializers.Serializer):
+    email = serializers.EmailField()
     password = serializers.CharField(write_only=True, min_length=8)
+    first_name = serializers.CharField(required=False, allow_blank=True, default="", max_length=150)
+    last_name = serializers.CharField(required=False, allow_blank=True, default="", max_length=150)
 
-    class Meta:
-        model = User
-        fields = ["id", "email", "password", "first_name", "last_name"]
-        read_only_fields = ["id"]
+    def validate_email(self, value):
+        normalized = value.strip().lower()
+        if User.objects.filter(email__iexact=normalized).exists():
+            raise serializers.ValidationError("A user with this email already exists.")
+        return normalized
 
-    def create(self, validated_data):
-        # email normalize and password hashing garxa.
-        return User.objects.create_user(**validated_data)
+
+class VerifyRegistrationSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    code = serializers.RegexField(regex=r"^\d{6}$", error_messages={"invalid": "Enter the 6-digit code."})
+
+
+class ResendRegistrationCodeSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    code = serializers.RegexField(regex=r"^\d{6}$", error_messages={"invalid": "Enter the 6-digit code."})
+    new_password = serializers.CharField(write_only=True, min_length=8)
 
 
 class AddressSerializer(serializers.ModelSerializer):

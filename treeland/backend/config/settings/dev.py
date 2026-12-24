@@ -44,8 +44,8 @@ MIDDLEWARE = [
 
 INTERNAL_IPS = ["127.0.0.1"]
 
-# Docker Desktop on Windows/Mac forwards host traffic via NAT, so show whenever DEBUG=True in dev
-DEBUG_TOOLBAR_CONFIG = {
-    "SHOW_TOOLBAR_CALLBACK": lambda _request: django_settings.DEBUG,
-}
+# # Docker Desktop on Windows/Mac forwards host traffic via NAT, so show whenever DEBUG=True in dev
+# DEBUG_TOOLBAR_CONFIG = {
+#     "SHOW_TOOLBAR_CALLBACK": lambda _request: django_settings.DEBUG,
+# }
  

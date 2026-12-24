@@ -136,7 +136,11 @@ export default function HomePage() {
                 <CategoryCard
                   category={category}
                   imageSrc={
-                    index % 2 === 0 ? "/hero-botanical.jpg" : "/story-botanical.jpg"
+                    category.slug === "planters"
+                      ? "/category-planters.jpg"
+                      : index % 2 === 0
+                        ? "/category-indoor.jpg"
+                        : "/category-planters.jpg"
                   }
                 />
               </RevealOnScroll>

@@ -31,30 +31,31 @@ export function PromoBannerPopup({ banners }: PromoBannerPopupProps) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent className="overflow-hidden border-primary/15 p-0 sm:max-w-2xl">
-        <div className="grid sm:grid-cols-12">
-          <div className="relative flex min-h-56 items-center justify-center bg-muted/40 p-4 sm:col-span-5 sm:min-h-80">
-            <div className="relative h-56 w-full sm:h-72">
-              <Image
-                src={featured.image_url || "/hero-botanical.jpg"}
-                alt={featured.title}
-                fill
-                sizes="(max-width: 640px) 100vw, 280px"
-                className="object-contain"
-              />
-            </div>
+      <DialogContent className="overflow-hidden border-primary/15 p-0 sm:max-w-xl">
+        <div className="flex flex-col">
+          <div className="relative w-full bg-muted/30">
+            <Image
+              src={featured.image_url || "/hero-botanical.jpg"}
+              alt={featured.title}
+              width={1200}
+              height={675}
+              sizes="(max-width: 640px) 100vw, 576px"
+              className="h-auto max-h-[48vh] w-full object-contain"
+              priority
+            />
           </div>
 
-          <div className="flex flex-col justify-between gap-5 p-6 sm:col-span-7 sm:p-7">
-            <div className="space-y-3.5">
-              <p className="text-[11px] font-semibold tracking-widest text-accent uppercase">
-                Seasonal Botanical Offer
-              </p>
+          <div className="flex flex-col gap-4 p-5 sm:p-6">
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold tracking-widest text-accent uppercase">
+                  Seasonal Botanical Offer
+                </p>
+                <BannerPromoMeta banner={featured} />
+              </div>
 
-              <BannerPromoMeta banner={featured} />
-
-              <DialogHeader className="space-y-1.5 text-left">
-                <DialogTitle className="font-serif text-2xl leading-snug text-primary sm:text-3xl">
+              <DialogHeader className="space-y-1 text-left">
+                <DialogTitle className="font-serif text-xl leading-snug text-primary sm:text-2xl">
                   {featured.title}
                 </DialogTitle>
                 {featured.subtitle && (
@@ -65,7 +66,7 @@ export function PromoBannerPopup({ banners }: PromoBannerPopupProps) {
               </DialogHeader>
             </div>
 
-            <div className="flex items-center gap-2.5 pt-2">
+            <div className="flex items-center gap-2.5 pt-1">
               <Button
                 size="lg"
                 className="flex-1 rounded-full"

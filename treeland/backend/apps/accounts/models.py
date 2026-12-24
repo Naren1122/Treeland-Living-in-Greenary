@@ -60,3 +60,41 @@ class Address(UUIDModel, TimeStampedModel):
 
     def __str__(self):
         return f"{self.full_name} - {self.city}"
+
+
+class PendingRegistration(UUIDModel, TimeStampedModel):
+    """Stores an unverified registration until the user verifies their email OTP."""
+
+    email = models.EmailField(unique=True)
+    first_name = models.CharField(max_length=150, blank=True)
+    last_name = models.CharField(max_length=150, blank=True)
+    password_hash = models.CharField(max_length=255)
+    code_hash = models.CharField(max_length=255)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        return f"PendingRegistration({self.email})"
+
+
+class PasswordResetOTP(UUIDModel, TimeStampedModel):
+    """Stores a hashed 6-digit OTP for forgot-password verification."""
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="password_reset_otps",
+    )
+    code_hash = models.CharField(max_length=255)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    is_used = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"PasswordResetOTP({self.user.email}, used={self.is_used})"

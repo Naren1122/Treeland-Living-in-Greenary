@@ -18,6 +18,27 @@ export function useMe() {
   });
 }
 
+async function finalizeAuthSession(
+  access: string,
+  refresh: string,
+  setTokens: (access: string, refresh: string) => void,
+  queryClient: ReturnType<typeof useQueryClient>
+) {
+  setTokens(access, refresh);
+  const guestToken = useAppStore.getState().cartToken;
+  if (guestToken) {
+    try {
+      await apiFetch("/cart/merge/", { method: "POST" });
+      useAppStore.getState().setCartToken(null);
+    } catch {
+      // Ignore cart merge errors on login
+    }
+  }
+  queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+  queryClient.invalidateQueries({ queryKey: ["cart"] });
+  queryClient.invalidateQueries({ queryKey: ["wishlist"] });
+}
+
 export function useLogin() {
   const setTokens = useAppStore((s) => s.setTokens);
   const queryClient = useQueryClient();
@@ -29,19 +50,7 @@ export function useLogin() {
         body: JSON.stringify(payload),
       }),
     onSuccess: async (data) => {
-      setTokens(data.access, data.refresh);
-      const guestToken = useAppStore.getState().cartToken;
-      if (guestToken) {
-        try {
-          await apiFetch("/cart/merge/", { method: "POST" });
-          useAppStore.getState().setCartToken(null);
-        } catch {
-          // Ignore cart merge errors on login
-        }
-      }
-      queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
-      queryClient.invalidateQueries({ queryKey: ["cart"] });
-      queryClient.invalidateQueries({ queryKey: ["wishlist"] });
+      await finalizeAuthSession(data.access, data.refresh, setTokens, queryClient);
     },
   });
 }
@@ -54,7 +63,56 @@ export function useRegister() {
       first_name?: string;
       last_name?: string;
     }) =>
-      apiFetch<User>("/auth/register/", {
+      apiFetch<{ detail: string; email: string }>("/auth/register/", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+  });
+}
+
+export function useVerifyRegistration() {
+  const setTokens = useAppStore((s) => s.setTokens);
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: { email: string; code: string }) =>
+      apiFetch<{ user: User; access: string; refresh: string }>(
+        "/auth/register/verify/",
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        }
+      ),
+    onSuccess: async (data) => {
+      await finalizeAuthSession(data.access, data.refresh, setTokens, queryClient);
+    },
+  });
+}
+
+export function useResendRegistrationCode() {
+  return useMutation({
+    mutationFn: (payload: { email: string }) =>
+      apiFetch<{ detail: string }>("/auth/register/resend/", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+  });
+}
+
+export function useRequestPasswordReset() {
+  return useMutation({
+    mutationFn: (payload: { email: string }) =>
+      apiFetch<{ detail: string }>("/auth/password-reset/request/", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+  });
+}
+
+export function useConfirmPasswordReset() {
+  return useMutation({
+    mutationFn: (payload: { email: string; code: string; new_password: string }) =>
+      apiFetch<{ detail: string }>("/auth/password-reset/confirm/", {
         method: "POST",
         body: JSON.stringify(payload),
       }),
